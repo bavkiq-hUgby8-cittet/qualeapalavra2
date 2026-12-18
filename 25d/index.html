@@ -191,6 +191,9 @@ input::placeholder{color:#9b97b8;font-weight:700}
 .shake{animation:shake .45s}
 @keyframes shake{20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}
 
+.lstate{margin-top:8px!important;font-weight:900;font-size:14px;color:var(--ink);opacity:.75}.lstate.on{opacity:1;color:#0b7a55}
+.qrlink{display:inline-block;margin-top:6px;font-weight:900;font-size:13px;color:var(--ink)}
+.plive{margin-top:18px;display:grid;gap:12px}.plive .lstate{text-align:center;margin:0!important;font-size:16px}.plive .judge .btn{min-height:84px;font-size:26px}
 .qrcard{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center;background:var(--sun)}
 .qrcard h2{font-size:24px;margin-bottom:6px}.qrcard p{margin:0;font-weight:800;font-size:15px}
 .qrcard b{font:400 22px/1 "Lilita One";letter-spacing:.08em;background:#fff;border:2px solid var(--ink);border-radius:8px;padding:2px 8px;display:inline-block}
@@ -315,7 +318,7 @@ details#typeBox[open]{display:grid;gap:12px}
       <div class="col">
         <div class="card qrcard" id="qrCard">
           <div id="qr" aria-hidden="true"></div>
-          <div><h2>Quem dá a dica</h2><p>Aponte a câmera do celular para o QR code e veja a palavra lá. Sem câmera: abra o mesmo link e digite o código <b id="qrCode"></b>.</p></div>
+          <div><h2>Quem dá a dica</h2><p>Aponte a câmera do celular para o QR code: a palavra aparece lá, com os botões Acertou e Errou. Sem câmera: abra o mesmo link e digite o código <b id="qrCode"></b>.</p><p class="lstate" id="linkState"></p><a class="qrlink" id="qrLink" target="_blank" rel="noopener">Abrir o link do celular</a></div>
         </div>
         <div class="card" id="score"><h2>Placar</h2><div id="teams"></div><p class="hint" id="goalHint"></p></div>
         <div class="card" id="hist"><h2>O que rolou</h2><ul id="histList"></ul></div>
@@ -328,7 +331,7 @@ details#typeBox[open]{display:grid;gap:12px}
     <div class="topbar"><div class="logo mini" id="logoPhone" aria-label="Qual é a Palavra?"></div><button class="btn white" id="phoneBack">Voltar</button></div>
     <div class="card phone">
       <h2>Celular de quem dá a dica</h2>
-      <p class="muted" style="margin:6px 0 16px">Digite o código e o número da carta que aparecem no telão. A palavra fica só aqui.</p>
+      <p class="muted" id="pHelp" style="margin:6px 0 16px">Digite o código e o número da carta que aparecem no telão. A palavra fica só aqui.</p>
       <div class="pgrid">
         <label><span class="label">Código do jogo</span><input type="text" id="pCode" inputmode="numeric" maxlength="4" placeholder="0000"></label>
         <div><span class="label">Carta</span><div class="row stepper"><button class="btn white icon" id="pMinus" aria-label="Carta anterior">&minus;</button><input type="text" id="pCard" inputmode="numeric" maxlength="3" value="1" aria-label="Número da carta"><button class="btn white icon" id="pPlus" aria-label="Próxima carta">+</button></div></div>
@@ -338,6 +341,11 @@ details#typeBox[open]{display:grid;gap:12px}
           <span class="face front"><b>?</b><span>Toque para ver a palavra</span></span>
           <span class="face back"><small id="pLabel">A palavra é</small><strong id="pSecret"></strong><small>Toque para esconder</small></span>
         </button>
+      </div>
+      <div class="plive hidden" id="pLive">
+        <p class="lstate" id="pLiveState">Ligando ao telão…</p>
+        <div class="judge"><button class="btn mint" id="pOk">Acertou!</button><button class="btn red" id="pErr">Errou</button></div>
+        <div class="tools" style="grid-template-columns:repeat(4,minmax(0,1fr))"><button class="btn white" id="pTime">Tempo</button><button class="btn white" id="pSwap">Trocar</button><button class="btn white" id="pSkip">Pular</button><button class="btn white" id="pUndo">Desfazer</button></div>
       </div>
     </div>
   </section>
@@ -385,6 +393,7 @@ details#typeBox[open]{display:grid;gap:12px}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/canvas-confetti/1.6.0/confetti.browser.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 {
 /* ================= PALAVRAS ================= */
@@ -607,6 +616,7 @@ function drawTimer(){
 
 /* ---------- desenho ---------- */
 function renderGame(){
+  setTimeout(tvBroadcast,0);
   const t=S.teams[S.team], g=giver(), a=guesser();
   const tv = S.where==='tv';
   $('wordNo').textContent = `Carta ${S.wi+1}`;
@@ -654,7 +664,7 @@ $('wordCard').onclick = () => {
   if (S.where==='tv' && !S.revealed){ toast(`A palavra está no celular de quem dá a dica: código ${S.seed}, carta ${S.wi+1}. Toque de novo em 3 segundos para mostrar aqui.`,'warn'); if(Date.now()-(S._tvTap||0)>3000){ S._tvTap=Date.now(); return; } }
   S._tvTap=0; setReveal(!S.revealed); beep('tap'); save();
 };
-$('playBtn').onclick = () => { tick?stop():start(); beep('tap'); };
+$('playBtn').onclick = () => { tick?stop():start(); beep('tap'); tvBroadcast(); };
 $('resetBtn').onclick = () => { stop(); S.left=S.time; drawTimer(); toast('Tempo reiniciado.'); };
 $('clueForm').onsubmit = e => {
   e.preventDefault(); const c=$('clue').value.trim();
@@ -693,7 +703,7 @@ function endGame(){
     return `<div class="step ${cls[p]}" style="--d:${delays[p]}s"><div class="who">${g.length>1?'<span class="tie">Empate</span>':''}${g.map(x=>`<span class="duo">${av(x.t[0])}${av(x.t[1])}</span><span class="nm">${esc(duoName(x.t))}</span>`).join('')}</div><div class="blk"><span>${p}º</span><small><b class="cnt" data-to="${g[0].s}" data-d="${delays[p]*1000}">0</b> pts</small></div></div>`;
   }).join('');
   $('finalTeams').innerHTML = '<div class="ranklist">'+r.map(x=>`<div style="display:flex;align-items:center;gap:6px"><span class="place">${x.place}º</span><div style="flex:1;min-width:0">${teamRow(x.t,x.i,false)}</div></div>`).join('')+'</div>';
-  show('end');
+  show('end'); tvBroadcast();
   document.querySelectorAll('#podium .cnt').forEach(el=>countUp(el,+el.dataset.to,+el.dataset.d));
   beep('drum'); setTimeout(()=>beep('drum'),700);
   if (top>0) setTimeout(()=>{ fireworks(6500); fx(6500); beep('win'); }, 1900);
@@ -711,17 +721,114 @@ $('copyBtn').onclick = async () => {
 };
 
 /* ================= QR CODE ================= */
-function phoneUrl(){ const base=/github\.io$/.test(location.hostname)?location.origin+location.pathname:'https://bavkiq-hugby8-cittet.github.io/qualeapalavra2/25d/'; return base+'?codigo='+S.seed; }
+function phoneUrl(){ const base=/github\.io$/.test(location.hostname)?location.origin+location.pathname:'https://bavkiq-hugby8-cittet.github.io/qualeapalavra2/25d/'; return base+'?codigo='+S.seed+(S.room?'&sala='+S.room:''); }
 function drawQR(){
   const card=$('qrCard'); card.classList.toggle('hidden', S.where!=='tv');
   if (S.where!=='tv') return;
   $('qrCode').textContent=S.seed;
-  if (S._qrSeed===S.seed && $('qr').firstChild) return;
+  tvLink(); $('qrLink').href=phoneUrl();
+  if (S._qrSeed===S.seed+'|'+S.room && $('qr').firstChild) return;
   $('qr').innerHTML='';
   if (typeof QRCode!=='function') { $('qr').style.display='none'; return; }
   $('qr').style.display='';
-  try{ new QRCode($('qr'),{text:phoneUrl(),width:256,height:256,colorDark:'#1b1340',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M}); S._qrSeed=S.seed; }catch(e){ $('qr').style.display='none'; }
+  try{ new QRCode($('qr'),{text:phoneUrl(),width:256,height:256,colorDark:'#1b1340',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M}); S._qrSeed=S.seed+'|'+S.room; }catch(e){ $('qr').style.display='none'; }
 }
+
+/* ================= PONTE TELÃO E CELULAR ================= */
+// O telão abre uma "sala" e o celular de quem dá a dica se liga nela direto (WebRTC, via PeerJS).
+// Só passam o código do jogo, o número da carta, os nomes da vez e os toques dos botões.
+const PFX='qpal25d-';
+let tvPeer=null, tvConns=[], phPeer=null, phConn=null, phTimer=null, phLast=null, phMsg='Ligando ao telão…';
+function newRoom(){ const a='abcdefghjkmnpqrstuvwxyz23456789'; let r=''; try{ crypto.getRandomValues(new Uint8Array(10)).forEach(x=>r+=a[x%a.length]); }catch(e){ for(let i=0;i<10;i++) r+=a[Math.floor(Math.random()*a.length)]; } return r; }
+function tvState(){
+  if (S.screen!=='game' || !S.teams.length) return {t:'fim'};
+  return {t:'estado', code:S.seed, card:S.wi+1, giver:giver().name, guesser:guesser().name, val:S.firstTry?2:1, timer:!!tick};
+}
+function tvBroadcast(){ const st=tvState(); tvConns=tvConns.filter(c=>c.open||!c._seen); tvConns.forEach(c=>{ if(c.open) try{c.send(st);}catch(e){} }); tvLinkStatus(); }
+function tvLinkStatus(){
+  const el=$('linkState'); if(!el) return;
+  const n=tvConns.filter(c=>c.open).length;
+  el.textContent = typeof Peer!=='function' ? '' : n ? 'Celular ligado ao telão: os botões dele valem aqui.' : (tvPeer&&tvPeer.open ? 'Esperando o celular ler o QR code…' : 'Ligando a ponte com o celular…');
+  el.classList.toggle('on', n>0);
+}
+function tvLink(){
+  if (S.where!=='tv' || typeof Peer!=='function') return tvLinkStatus();
+  if (!S.room){ S.room=newRoom(); save(); }
+  if (tvPeer && tvPeer._room===S.room && !tvPeer.destroyed) return;
+  if (tvPeer) try{ tvPeer.destroy(); }catch(e){}
+  const p=new Peer(PFX+S.room); p._room=S.room; tvPeer=p;
+  p.on('open', tvLinkStatus);
+  p.on('connection', c=>{
+    tvConns.push(c);
+    c.on('open', ()=>{ c._seen=1; try{c.send(tvState());}catch(e){} tvLinkStatus(); toast('Celular ligado ao telão.','ok'); });
+    c.on('data', d=>tvAction(c,d));
+    c.on('close', tvLinkStatus);
+  });
+  p.on('disconnected', ()=>{ tvLinkStatus(); if(!p.destroyed) setTimeout(()=>{ try{ p.reconnect(); }catch(e){} },1500); });
+  p.on('error', e=>{ tvLinkStatus(); if(e && e.type==='unavailable-id') setTimeout(()=>{ if(tvPeer===p){ try{p.destroy();}catch(_){} tvPeer=null; tvLink(); } },4000); });
+  tvLinkStatus();
+}
+function tvAction(c,d){
+  if (!d || typeof d!=='object') return;
+  const reply=()=>{ try{ c.send(tvState()); }catch(e){} };
+  if (d.a==='oi' || S.screen!=='game') return reply();
+  if (d.a==='desfazer'){ undo(); return tvBroadcast(); }
+  if (d.card!==S.wi+1) return reply();               // toque antigo, de outra carta: ignora
+  if (d.a==='ok') hit(''); else if (d.a==='erro') miss('','erro'); else if (d.a==='pular') skip(); else if (d.a==='trocar') swap();
+  else if (d.a==='tempo'){ tick?stop():start(); beep('tap'); }
+  tvBroadcast();
+}
+function phLink(){
+  if (!S.pRoom || typeof Peer!=='function'){ if(S.pRoom) phMsg='Não consegui carregar a ponte. Confira a internet e recarregue.'; return phUI(); }
+  if (phPeer && !phPeer.destroyed) return phUI();
+  phPeer=new Peer();
+  phPeer.on('open', phConnect);
+  phPeer.on('disconnected', ()=>setTimeout(()=>{ try{ phPeer.reconnect(); }catch(e){} },1500));
+  phPeer.on('error', e=>{
+    if (e && e.type==='peer-unavailable') phMsg='Não achei o telão. Ele precisa estar com a partida aberta.';
+    else phMsg='Ligando ao telão…';
+    phUI(); clearTimeout(phTimer); phTimer=setTimeout(phConnect,3500);
+  });
+  phUI();
+}
+function phConnect(){
+  if (!phPeer || phPeer.destroyed || !phPeer.open) return;
+  if (phConn && phConn.open) return;
+  const c=phPeer.connect(PFX+S.pRoom,{reliable:true}); phConn=c;
+  c.on('open', ()=>{ phMsg=''; c.send({a:'oi'}); phUI(); });
+  c.on('data', phData);
+  c.on('close', ()=>{ if(phConn===c) phConn=null; phMsg='A ligação caiu. Ligando de novo…'; phUI(); clearTimeout(phTimer); phTimer=setTimeout(phConnect,2000); });
+}
+function phData(d){
+  if (!d || (d.t!=='estado' && d.t!=='fim')) return;
+  const changed = d.t==='estado' && (!phLast || phLast.card!==d.card || phLast.code!==d.code);
+  phLast=d;
+  if (changed){ S.pCode=String(d.code); S.pCard=d.card; renderPhone(); }
+  phUI();
+}
+function phSend(a){
+  if (!phConn || !phConn.open || !phLast) return toast('O celular ainda não está ligado ao telão.','warn');
+  if (phLast.t!=='estado' && a!=='desfazer') return toast('A partida não está aberta no telão.','warn');
+  phConn.send({a, card:phLast.card}); beep('tap'); try{ navigator.vibrate&&navigator.vibrate(30); }catch(e){}
+  toast(a==='ok'?'Acertou! Enviado ao telão.':a==='erro'?'Errou. Enviado ao telão.':'Enviado ao telão.', a==='ok'?'ok':a==='erro'?'bad':'');
+}
+function phUI(){
+  const box=$('pLive'); box.classList.toggle('hidden', !S.pRoom);
+  $('pHelp').textContent = S.pRoom ? 'Este celular está ligado ao telão: a carta muda sozinha. Toque no cartão para ver a palavra.' : 'Digite o código e o número da carta que aparecem no telão. A palavra fica só aqui.';
+  if (!S.pRoom) return;
+  const on=!!(phConn && phConn.open && phLast), live=on && phLast.t==='estado';
+  $('pLiveState').textContent = !on ? phMsg : live ? `Vez de ${phLast.giver} (dica) e ${phLast.guesser}. Vale ${phLast.val} ponto${phLast.val>1?'s':''}.` : 'A partida foi encerrada no telão.';
+  $('pLiveState').classList.toggle('on', live);
+  ['pOk','pErr','pTime','pSwap','pSkip'].forEach(id=>$(id).disabled=!live);
+  $('pUndo').disabled=!on;
+  $('pTime').textContent = live && phLast.timer ? 'Pausar' : 'Tempo';
+}
+$('pOk').onclick=()=>phSend('ok');
+$('pErr').onclick=()=>phSend('erro');
+$('pTime').onclick=()=>phSend('tempo');
+$('pSwap').onclick=()=>phSend('trocar');
+$('pSkip').onclick=()=>phSend('pular');
+$('pUndo').onclick=()=>phSend('desfazer');
 
 /* ================= CELULAR ================= */
 function renderPhone(){
@@ -730,8 +837,9 @@ function renderPhone(){
   $('pSecret').textContent = ok ? wordAt(code, S.pCard||1) : '';
   $('pLabel').textContent = ok ? `Carta ${S.pCard} é` : 'Digite o código primeiro';
   $('pWordCard').classList.remove('on'); $('pWordCard').setAttribute('aria-pressed','false');
+  phUI();
 }
-$('phoneBtn').onclick = () => { show('phone'); renderPhone(); };
+$('phoneBtn').onclick = () => { S.pRoom=''; show('phone'); renderPhone(); };
 $('phoneBack').onclick = () => { show('setup'); renderSetup(); };
 $('pCode').oninput = () => { S.pCode=$('pCode').value.replace(/\D/g,'').slice(0,4); renderPhone(); if(S.pCode.length===4) $('pCard').focus(); save(); };
 $('pCard').oninput = () => { const n=parseInt($('pCard').value,10); if(n>0){ S.pCard=n; renderPhone(); save(); } };
@@ -761,10 +869,11 @@ function boot(d){
   if (d && d.screen){ Object.assign(S, d, {players:d.players||S.players}); if(S.seed) S.deck=deckFor(S.seed); }
   renderSetup();
   let qc=''; try{ qc=new URLSearchParams(location.search).get('codigo')||''; }catch(e){}
-  if (/^\d{4}$/.test(qc)){ S.pCode=qc; if(!d||d.pCode!==qc) S.pCard=1; show('phone'); renderPhone(); return; }
+  let sala=''; try{ sala=(new URLSearchParams(location.search).get('sala')||'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,16); }catch(e){}
+  if (/^\d{4}$/.test(qc)){ S.pCode=qc; S.pRoom=sala; if(!d||d.pCode!==qc) S.pCard=1; show('phone'); renderPhone(); phLink(); return; }
   if (S.screen==='game' && S.teams.length){ show('game'); renderGame(); }
   else if (S.screen==='end' && S.teams.length){ endGame(); }
-  else if (S.screen==='phone'){ show('phone'); renderPhone(); }
+  else if (S.screen==='phone'){ show('phone'); renderPhone(); phLink(); }
   else show('setup');
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
