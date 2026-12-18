@@ -393,7 +393,7 @@ details#typeBox[open]{display:grid;gap:12px}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/canvas-confetti/1.6.0/confetti.browser.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
 {
 /* ================= PALAVRAS ================= */
@@ -735,89 +735,80 @@ function drawQR(){
 }
 
 /* ================= PONTE TELÃO E CELULAR ================= */
-// O telão abre uma "sala" e o celular de quem dá a dica se liga nela direto (WebRTC, via PeerJS).
-// Só passam o código do jogo, o número da carta, os nomes da vez e os toques dos botões.
-const PFX='qpal25d-';
-let tvPeer=null, tvConns=[], phPeer=null, phConn=null, phTimer=null, phLast=null, phMsg='Ligando ao telão…';
+// O telão e o celular de quem dá a dica trocam recados por um servidor MQTT público e gratuito,
+// numa "sala" com nome sorteado. Só passam o código do jogo, o número da carta, quanto vale e os toques dos botões.
+const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'], TOPIC='qpal25d/';
+let tvCli=null, tvSeen=0, phCli=null, phLast=null, phMsg='Ligando ao telão…', phOn=false;
 function newRoom(){ const a='abcdefghjkmnpqrstuvwxyz23456789'; let r=''; try{ crypto.getRandomValues(new Uint8Array(10)).forEach(x=>r+=a[x%a.length]); }catch(e){ for(let i=0;i<10;i++) r+=a[Math.floor(Math.random()*a.length)]; } return r; }
+function hasMqtt(){ return typeof mqtt!=='undefined' && typeof mqtt.connect==='function'; }
+function mqConnect(room, who, onMsg, onState){
+  let k=0, cli=null, ok=false;
+  const go=()=>{
+    cli=mqtt.connect(BROKERS[k%BROKERS.length],{clientId:'qp'+who+'-'+newRoom(), clean:true, reconnectPeriod:2500, connectTimeout:8000, keepalive:30});
+    cli.on('connect',()=>{ ok=true; cli.subscribe(TOPIC+room+(who==='tv'?'/cmd':'/estado')); onState(true); });
+    cli.on('message',(t,m)=>{ let d=null; try{ d=JSON.parse(m.toString()); }catch(e){} if(d) onMsg(d); });
+    cli.on('close',()=>onState(false));
+    cli.on('error',()=>onState(false));
+    setTimeout(()=>{ if(!ok){ try{cli.end(true);}catch(e){} k++; go(); } },9000);   // não ligou: tenta o outro servidor
+  };
+  go();
+  return { pub:(sub,d,retain)=>{ try{ cli&&cli.connected&&cli.publish(TOPIC+room+sub, JSON.stringify(d), {qos:1, retain:!!retain}); }catch(e){} }, up:()=>!!(cli&&cli.connected) };
+}
 function tvState(){
   if (S.screen!=='game' || !S.teams.length) return {t:'fim'};
-  return {t:'estado', code:S.seed, card:S.wi+1, giver:giver().name, guesser:guesser().name, val:S.firstTry?2:1, timer:!!tick};
+  return {t:'estado', code:S.seed, card:S.wi+1, val:S.firstTry?2:1, timer:!!tick, n:Date.now()};
 }
-function tvBroadcast(){ const st=tvState(); tvConns=tvConns.filter(c=>c.open||!c._seen); tvConns.forEach(c=>{ if(c.open) try{c.send(st);}catch(e){} }); tvLinkStatus(); }
+function tvBroadcast(){ if (tvCli) tvCli.pub('/estado', tvState(), true); tvLinkStatus(); }
 function tvLinkStatus(){
   const el=$('linkState'); if(!el) return;
-  const n=tvConns.filter(c=>c.open).length;
-  el.textContent = typeof Peer!=='function' ? '' : n ? 'Celular ligado ao telão: os botões dele valem aqui.' : (tvPeer&&tvPeer.open ? 'Esperando o celular ler o QR code…' : 'Ligando a ponte com o celular…');
-  el.classList.toggle('on', n>0);
+  const linked = tvSeen && Date.now()-tvSeen < 6*3600e3;
+  el.textContent = !hasMqtt() ? '' : !tvCli || !tvCli.up() ? 'Ligando a ponte com o celular…' : linked ? 'Celular ligado ao telão: os botões dele valem aqui.' : 'Esperando o celular ler o QR code…';
+  el.classList.toggle('on', !!(tvCli && tvCli.up() && linked));
 }
 function tvLink(){
-  if (S.where!=='tv' || typeof Peer!=='function') return tvLinkStatus();
+  if (S.where!=='tv' || !hasMqtt()) return tvLinkStatus();
   if (!S.room){ S.room=newRoom(); save(); }
-  if (tvPeer && tvPeer._room===S.room && !tvPeer.destroyed) return;
-  if (tvPeer) try{ tvPeer.destroy(); }catch(e){}
-  const p=new Peer(PFX+S.room); p._room=S.room; tvPeer=p;
-  p.on('open', tvLinkStatus);
-  p.on('connection', c=>{
-    tvConns.push(c);
-    c.on('open', ()=>{ c._seen=1; try{c.send(tvState());}catch(e){} tvLinkStatus(); toast('Celular ligado ao telão.','ok'); });
-    c.on('data', d=>tvAction(c,d));
-    c.on('close', tvLinkStatus);
-  });
-  p.on('disconnected', ()=>{ tvLinkStatus(); if(!p.destroyed) setTimeout(()=>{ try{ p.reconnect(); }catch(e){} },1500); });
-  p.on('error', e=>{ tvLinkStatus(); if(e && e.type==='unavailable-id') setTimeout(()=>{ if(tvPeer===p){ try{p.destroy();}catch(_){} tvPeer=null; tvLink(); } },4000); });
-  tvLinkStatus();
+  if (tvCli && tvCli.room===S.room) return tvLinkStatus();
+  tvCli = mqConnect(S.room, 'tv', tvAction, up=>{ if(up) tvBroadcast(); else tvLinkStatus(); });
+  tvCli.room=S.room; tvLinkStatus();
 }
-function tvAction(c,d){
+function tvAction(d){
   if (!d || typeof d!=='object') return;
-  const reply=()=>{ try{ c.send(tvState()); }catch(e){} };
-  if (d.a==='oi' || S.screen!=='game') return reply();
+  if (!tvSeen) toast('Celular ligado ao telão.','ok');
+  tvSeen=Date.now();
+  if (d.a==='oi' || S.screen!=='game') return tvBroadcast();
   if (d.a==='desfazer'){ undo(); return tvBroadcast(); }
-  if (d.card!==S.wi+1) return reply();               // toque antigo, de outra carta: ignora
+  if (d.card!==S.wi+1) return tvBroadcast();          // toque antigo, de outra carta: ignora
   if (d.a==='ok') hit(''); else if (d.a==='erro') miss('','erro'); else if (d.a==='pular') skip(); else if (d.a==='trocar') swap();
   else if (d.a==='tempo'){ tick?stop():start(); beep('tap'); }
   tvBroadcast();
 }
 function phLink(){
-  if (!S.pRoom || typeof Peer!=='function'){ if(S.pRoom) phMsg='Não consegui carregar a ponte. Confira a internet e recarregue.'; return phUI(); }
-  if (phPeer && !phPeer.destroyed) return phUI();
-  phPeer=new Peer();
-  phPeer.on('open', phConnect);
-  phPeer.on('disconnected', ()=>setTimeout(()=>{ try{ phPeer.reconnect(); }catch(e){} },1500));
-  phPeer.on('error', e=>{
-    if (e && e.type==='peer-unavailable') phMsg='Não achei o telão. Ele precisa estar com a partida aberta.';
-    else phMsg='Ligando ao telão…';
-    phUI(); clearTimeout(phTimer); phTimer=setTimeout(phConnect,3500);
-  });
+  if (!S.pRoom) return phUI();
+  if (!hasMqtt()){ phMsg='Não consegui carregar a ponte. Confira a internet e recarregue a página.'; return phUI(); }
+  if (phCli) return phUI();
+  phCli = mqConnect(S.pRoom, 'cel', phData, up=>{ phOn=up; phMsg = up ? 'Procurando o telão…' : 'Ligando ao telão…'; if(up) phCli&&phCli.pub('/cmd',{a:'oi'}); phUI(); });
   phUI();
-}
-function phConnect(){
-  if (!phPeer || phPeer.destroyed || !phPeer.open) return;
-  if (phConn && phConn.open) return;
-  const c=phPeer.connect(PFX+S.pRoom,{reliable:true}); phConn=c;
-  c.on('open', ()=>{ phMsg=''; c.send({a:'oi'}); phUI(); });
-  c.on('data', phData);
-  c.on('close', ()=>{ if(phConn===c) phConn=null; phMsg='A ligação caiu. Ligando de novo…'; phUI(); clearTimeout(phTimer); phTimer=setTimeout(phConnect,2000); });
 }
 function phData(d){
   if (!d || (d.t!=='estado' && d.t!=='fim')) return;
-  const changed = d.t==='estado' && (!phLast || phLast.card!==d.card || phLast.code!==d.code);
+  const changed = d.t==='estado' && (!phLast || phLast.t!=='estado' || phLast.card!==d.card || phLast.code!==d.code);
   phLast=d;
   if (changed){ S.pCode=String(d.code); S.pCard=d.card; renderPhone(); }
   phUI();
 }
 function phSend(a){
-  if (!phConn || !phConn.open || !phLast) return toast('O celular ainda não está ligado ao telão.','warn');
+  if (!phCli || !phOn || !phLast) return toast('O celular ainda não está ligado ao telão.','warn');
   if (phLast.t!=='estado' && a!=='desfazer') return toast('A partida não está aberta no telão.','warn');
-  phConn.send({a, card:phLast.card}); beep('tap'); try{ navigator.vibrate&&navigator.vibrate(30); }catch(e){}
+  phCli.pub('/cmd',{a, card:phLast.card}); beep('tap'); try{ navigator.vibrate&&navigator.vibrate(30); }catch(e){}
   toast(a==='ok'?'Acertou! Enviado ao telão.':a==='erro'?'Errou. Enviado ao telão.':'Enviado ao telão.', a==='ok'?'ok':a==='erro'?'bad':'');
 }
 function phUI(){
   const box=$('pLive'); box.classList.toggle('hidden', !S.pRoom);
   $('pHelp').textContent = S.pRoom ? 'Este celular está ligado ao telão: a carta muda sozinha. Toque no cartão para ver a palavra.' : 'Digite o código e o número da carta que aparecem no telão. A palavra fica só aqui.';
   if (!S.pRoom) return;
-  const on=!!(phConn && phConn.open && phLast), live=on && phLast.t==='estado';
-  $('pLiveState').textContent = !on ? phMsg : live ? `Vez de ${phLast.giver} (dica) e ${phLast.guesser}. Vale ${phLast.val} ponto${phLast.val>1?'s':''}.` : 'A partida foi encerrada no telão.';
+  const on=!!(phOn && phLast), live=on && phLast.t==='estado';
+  $('pLiveState').textContent = !on ? phMsg : live ? `Carta ${phLast.card} no telão. Vale ${phLast.val} ponto${phLast.val>1?'s':''}.` : 'A partida foi encerrada no telão.';
   $('pLiveState').classList.toggle('on', live);
   ['pOk','pErr','pTime','pSwap','pSkip'].forEach(id=>$(id).disabled=!live);
   $('pUndo').disabled=!on;
