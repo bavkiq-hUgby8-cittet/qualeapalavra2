@@ -742,7 +742,7 @@ function renderGame(){
   $('codePill').classList.toggle('hidden', !tv);
   document.querySelector('#wordCard .front').classList.toggle('tv', tv);
   const fb=$('frontBig'), key=S.wi+'|'+S.team+'|'+S.roles[S.team], jm=jeito(), draw=jm==='desenho';
-  $('modeBadge').textContent=JNOME[jm]; $('modeBadge').className='mbadge m-'+jm;
+  $('modeBadge').textContent=(S.jeitos||'dica')==='dica'?'':JNOME[jm]; $('modeBadge').className='mbadge m-'+jm;
   $('wordCard').classList.toggle('draw', draw); $('tvBoard').classList.toggle('hidden', !draw);
   const co=$('callout'), quiet = jm!=='dica' && S.phase==='vai', now = jm!=='dica' && S.phase==='chute';
   co.classList.toggle('hidden', !(quiet||now)); co.classList.toggle('now', now);
