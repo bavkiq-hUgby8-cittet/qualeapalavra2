@@ -155,9 +155,18 @@ input::placeholder{color:#9b97b8;font-weight:700}
 #end h1{font-size:clamp(36px,8vw,58px);color:#fff;text-shadow:0 5px 0 var(--ink);margin:10px 0 6px}
 #end .sub{color:#fff;font-weight:900;font-size:20px;margin:0 0 26px;text-shadow:0 2px 0 rgba(0,0,40,.4)}
 .podium{display:flex;justify-content:center;align-items:flex-end;gap:10px;perspective:800px;margin:10px auto 26px;max-width:620px}
-.step{flex:1;display:grid;justify-items:center;gap:8px}
+.step{flex:1;display:grid;justify-items:center;align-content:end;gap:8px;position:relative;min-width:0}
+.step .who{display:grid;justify-items:center;gap:6px;opacity:0;animation:pop .55s cubic-bezier(.3,1.7,.5,1) both;animation-delay:var(--d,0s)}
+.step .pp{font:400 20px/1 'Lilita One';color:#fff;text-shadow:0 2px 0 var(--ink)}
+.step .tie{background:var(--pink);color:#fff;font-weight:900;font-size:12px;padding:3px 9px;border-radius:99px;border:2px solid var(--ink);text-transform:uppercase;letter-spacing:.04em}
+.step.s1::before{content:'';position:absolute;left:50%;top:-30px;width:340px;height:340px;margin-left:-170px;z-index:-1;border-radius:50%;background:repeating-conic-gradient(rgba(255,255,255,.28) 0 10deg,transparent 10deg 20deg);-webkit-mask:radial-gradient(circle,#000 30%,transparent 70%);mask:radial-gradient(circle,#000 30%,transparent 70%);animation:spin 14s linear infinite,pop .6s both;animation-delay:0s,var(--d,0s)}
+@keyframes spin{to{transform:rotate(1turn)}}
+.step.s1 .who .duo{animation:bob 1.6s ease-in-out infinite;--rr:0deg}
+.ranklist{display:grid;gap:8px}
+.ranklist .place{font:400 22px/1 'Lilita One';min-width:44px;text-align:center}
 .step .blk{width:100%;border:3px solid var(--ink);border-radius:14px 14px 6px 6px;display:grid;place-items:center;font:400 44px/1 "Lilita One";color:var(--ink);box-shadow:0 10px 0 var(--ink);transform:rotateX(12deg);transform-origin:bottom;animation:rise .8s cubic-bezier(.3,1.4,.5,1) both}
-.step.s1 .blk{height:150px;background:var(--sun)}.step.s2 .blk{height:110px;background:#fff;animation-delay:.15s}.step.s3 .blk{height:80px;background:#ffb15e;animation-delay:.3s}
+.step.s1 .blk{height:150px;background:var(--sun);animation-delay:1.7s}.step.s2 .blk{height:110px;background:#fff;animation-delay:.9s}.step.s3 .blk{height:80px;background:#ffb15e;animation-delay:.2s}
+.step .blk span{display:block}.step .blk small{display:block;font:900 15px/1 Nunito;margin-top:6px}
 @keyframes rise{from{transform:rotateX(12deg) scaleY(0)}}
 .step .duo{display:flex}.step .duo .av+.av{margin-left:-14px}
 .step .nm{font-weight:900;color:#fff;text-shadow:0 2px 0 var(--ink);font-size:15px;line-height:1.2}
@@ -182,6 +191,12 @@ input::placeholder{color:#9b97b8;font-weight:700}
 .shake{animation:shake .45s}
 @keyframes shake{20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}
 
+.qrcard{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center;background:var(--sun)}
+.qrcard h2{font-size:24px;margin-bottom:6px}.qrcard p{margin:0;font-weight:800;font-size:15px}
+.qrcard b{font:400 22px/1 "Lilita One";letter-spacing:.08em;background:#fff;border:2px solid var(--ink);border-radius:8px;padding:2px 8px;display:inline-block}
+#qr{background:#fff;padding:8px;border:3px solid var(--ink);border-radius:14px;box-shadow:0 5px 0 var(--ink);line-height:0}
+#qr img,#qr canvas{display:block;width:var(--qs,130px);height:var(--qs,130px)}
+@media(min-width:1200px) and (min-aspect-ratio:4/3){#qr{--qs:190px}.qrcard h2{font-size:32px}.qrcard p{font-size:19px}.qrcard b{font-size:30px}}
 details#typeBox summary{cursor:pointer;font-weight:900;color:var(--muted);min-height:44px;display:flex;align-items:center;gap:8px}
 details#typeBox[open]{display:grid;gap:12px}
 .phone h2{font-size:30px}
@@ -254,7 +269,7 @@ details#typeBox[open]{display:grid;gap:12px}
       <span class="pill" id="wordNo">Carta 1</span>
       <button class="btn white icon" id="soundBtn" aria-label="Som ligado"></button>
       <button class="btn white icon" id="rules2Btn" aria-label="Como se joga"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14"/><circle cx="12" cy="18" r=".6" fill="currentColor"/></svg></button>
-      <button class="btn red icon" id="endBtn" aria-label="Encerrar partida"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10"/></svg></button>
+      <button class="btn red" id="endBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4h11l-2 4 2 4H5"/></svg>Encerrar</button>
     </div>
     <div class="game-grid">
       <div class="col">
@@ -298,6 +313,10 @@ details#typeBox[open]{display:grid;gap:12px}
         </div>
       </div>
       <div class="col">
+        <div class="card qrcard" id="qrCard">
+          <div id="qr" aria-hidden="true"></div>
+          <div><h2>Quem dá a dica</h2><p>Aponte a câmera do celular para o QR code e veja a palavra lá. Sem câmera: abra o mesmo link e digite o código <b id="qrCode"></b>.</p></div>
+        </div>
         <div class="card" id="score"><h2>Placar</h2><div id="teams"></div><p class="hint" id="goalHint"></p></div>
         <div class="card" id="hist"><h2>O que rolou</h2><ul id="histList"></ul></div>
       </div>
@@ -346,6 +365,7 @@ details#typeBox[open]{display:grid;gap:12px}
       <li>No telão: quem dá a dica abre este jogo no celular, toca em "Vou dar a dica", digita o código e a carta que aparecem na TV e vê a palavra só ali. Num aparelho só: toque no cartão rosa para ver e esconda depois.</li>
       <li>Acertou de primeira: <b>2 pontos</b>. Se a primeira dupla errar ou o tempo acabar, a palavra passa para a próxima dupla, valendo <b>1 ponto</b>.</li>
       <li>Se nenhuma dupla acertar, a palavra é revelada e vem outra.</li>
+      <li>Nenhuma palavra se repete na noite: a revanche e um jogo novo continuam do ponto onde o baralho parou.</li>
       <li>A cada vez da dupla, os dois trocam de papel: quem deu dica passa a adivinhar.</li>
       <li>Acentos não contam no chute: "pao" vale como "Pão".</li>
       <li>Vence a dupla com mais pontos, quando alguém chega na meta ou quando vocês encerrarem.</li>
@@ -356,7 +376,7 @@ details#typeBox[open]{display:grid;gap:12px}
 <div class="modal hidden" id="confirm" role="dialog" aria-modal="true" aria-labelledby="confT">
   <div class="card">
     <h2 id="confT">Encerrar a partida?</h2>
-    <p>O placar de agora vira o resultado final.</p>
+    <p>O placar de agora vira o resultado final, e a festa começa.</p>
     <div class="row"><button class="btn white" id="noEnd">Continuar jogando</button><button class="btn red" id="yesEnd">Encerrar</button></div>
   </div>
 </div>
@@ -364,6 +384,7 @@ details#typeBox[open]{display:grid;gap:12px}
 <div id="burst" aria-hidden="true"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/canvas-confetti/1.6.0/confetti.browser.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
 {
 /* ================= PALAVRAS ================= */
@@ -423,10 +444,17 @@ function beep(kind){
   if (!S.sound) return;
   try{
     ac = ac || new (window.AudioContext||window.webkitAudioContext)();
-    const seq = {ok:[[523,.09],[659,.09],[784,.09],[1046,.22]],bad:[[220,.18],[160,.28]],tick:[[880,.05]],end:[[392,.15],[330,.15],[262,.35]],tap:[[660,.04]]}[kind]||[];
+    const seq = {win:[[523,.12],[659,.12],[784,.12],[1046,.18],[784,.1],[1046,.45]],drum:[[150,.06],[170,.06],[150,.06],[170,.06],[150,.06],[170,.06]],ok:[[523,.09],[659,.09],[784,.09],[1046,.22]],bad:[[220,.18],[160,.28]],tick:[[880,.05]],end:[[392,.15],[330,.15],[262,.35]],tap:[[660,.04]]}[kind]||[];
     let t = ac.currentTime;
     seq.forEach(([f,d])=>{const o=ac.createOscillator(),g=ac.createGain();o.type=kind==='bad'?'sawtooth':'square';o.frequency.value=f;g.gain.setValueAtTime(.08,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d);t+=d*.9;});
   }catch(e){}
+}
+function fireworks(dur){
+  if (typeof confetti!=='function' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const end=Date.now()+dur, cols=['#ffd23f','#ff4d8d','#1fd39a','#ffffff','#2f6bff'];
+  (function boom(){ confetti({particleCount:80,spread:360,startVelocity:36,ticks:90,gravity:.9,scalar:1.1,origin:{x:.15+Math.random()*.7,y:.12+Math.random()*.3},colors:cols,useWorker:false}); if(Date.now()<end) setTimeout(boom,420); })();
+  confetti({particleCount:150,angle:60,spread:70,origin:{x:0,y:.9},colors:cols,useWorker:false});
+  confetti({particleCount:150,angle:120,spread:70,origin:{x:1,y:.9},colors:cols,useWorker:false});
 }
 function fx(dur){
   if (typeof confetti!=='function' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -501,7 +529,10 @@ function startGame(rematch){
   if (rematch) shuffle(list);
   S.teams=[]; for(let i=0;i<list.length;i+=2) S.teams.push([list[i],list[i+1]]);
   S.scores=S.teams.map(()=>0); S.roles=S.teams.map(()=>0);
-  S.seed=1000+Math.floor(Math.random()*9000); S.deck=deckFor(S.seed); S.wi=0; S.starter=0; S.team=0; S.firstTry=true; S.tried=0; S.hist=[]; S.undo=null; S.wordNo=1;
+  // o mesmo baralho segue a noite toda: revanche e jogo novo continuam da próxima carta, sem repetir
+  let seed=store.get('qp.seed',S.seed||0), next=Math.max(store.get('qp.next',0), seed&&seed===S.seed&&S.teams.length?S.wi+1:0);
+  if (!seed || next>=WORDS.length){ seed=1000+Math.floor(Math.random()*9000); next=0; }
+  S.seed=seed; S.deck=deckFor(seed); S.wi=next; S.starter=0; S.team=0; S.firstTry=true; S.tried=0; S.hist=[]; S.undo=null; S.wordNo=1;
   newTurn(); show('game'); fx(900); beep('ok');
   toast(`Valendo! Vez de ${duoName(S.teams[0])}.`,'ok');
 }
@@ -589,7 +620,7 @@ function renderGame(){
   $('secret').textContent = word();
   $('frontHint').textContent = tv ? `${g.name}, veja no celular: código ${S.seed}` : `Só ${g.name} pode ver: toque`;
   setReveal(S.revealed);
-  drawTimer(); renderScore(); renderHist();
+  drawTimer(); renderScore(); renderHist(); drawQR();
   $('soundBtn').innerHTML = S.sound?I.on:I.off; $('soundBtn').setAttribute('aria-label', S.sound?'Som ligado':'Som desligado');
   $('undoBtn').disabled = !S.undo;
   $('clue').value=''; $('guess').value='';
@@ -645,15 +676,28 @@ $('undoBtn').onclick = undo;
 $('soundBtn').onclick = () => { S.sound=!S.sound; store.set('qp.sound',S.sound); renderGame(); beep('tap'); };
 
 /* ================= FIM ================= */
+function places(){ let p=0,last=null; return ranking().map(x=>{ if(x.s!==last){p++; last=x.s;} return {...x,place:p}; }); }
+function countUp(el,to,delay){ el.textContent='0'; if(!to) return; setTimeout(()=>{ let n=0; const st=Math.max(1,Math.ceil(to/20)); const t=setInterval(()=>{ n=Math.min(to,n+st); el.textContent=n; if(n>=to) clearInterval(t); },45); }, delay); }
 function endGame(){
   stop();
-  const r=ranking(), top=r[0].s, winners=r.filter(x=>x.s===top);
-  $('endTitle').textContent = top===0 ? 'Fim de jogo!' : winners.length>1 ? 'Deu empate!' : 'Temos campeões!';
-  $('endSub').textContent = top===0 ? 'Ninguém pontuou desta vez.' : winners.map(w=>duoName(w.t)).join(' e ')+` com ${top} ponto${top>1?'s':''}`;
-  const order=[r[1],r[0],r[2]].filter(Boolean), cls={0:'s1',1:'s2',2:'s3'};
-  $('podium').innerHTML = order.map(x=>{const pos=r.indexOf(x);return `<div class="step ${cls[pos]}"><span class="duo">${av(x.t[0])}${av(x.t[1])}</span><span class="nm">${esc(duoName(x.t))}</span><div class="blk">${pos+1}º</div></div>`;}).join('');
-  $('finalTeams').innerHTML = r.map(x=>teamRow(x.t,x.i,false)).join('');
-  show('end'); if (top>0){ fx(4500); beep('ok'); }
+  const r=places(), top=r[0].s, winners=r.filter(x=>x.place===1), pl=n=>r.filter(x=>x.place===n);
+  const pts=n=>`${n} ponto${n===1?'':'s'}`, names=g=>g.map(x=>duoName(x.t)).join(' e ');
+  $('endTitle').textContent = top===0 ? 'Fim de jogo!' : winners.length>1 ? 'Deu empate no topo!' : 'Temos campeões!';
+  let sub = top===0 ? 'Ninguém pontuou desta vez.' : winners.length>1 ? `${names(winners)} empataram em 1º, com ${pts(top)}.` : `${names(winners)} ganharam, com ${pts(top)}.`;
+  const tiesBelow=[...new Set(r.map(x=>x.place))].filter(p=>p>1&&pl(p).length>1);
+  if (top>0 && tiesBelow.length) sub += ' '+tiesBelow.map(p=>`${names(pl(p))} empataram em ${p}º.`).join(' ');
+  $('endSub').textContent = sub;
+  const delays={1:1.9,2:1.1,3:.4}, cls={1:'s1',2:'s2',3:'s3'};
+  $('podium').innerHTML = [2,1,3].filter(p=>pl(p).length).map(p=>{
+    const g=pl(p);
+    return `<div class="step ${cls[p]}" style="--d:${delays[p]}s"><div class="who">${g.length>1?'<span class="tie">Empate</span>':''}${g.map(x=>`<span class="duo">${av(x.t[0])}${av(x.t[1])}</span><span class="nm">${esc(duoName(x.t))}</span>`).join('')}</div><div class="blk"><span>${p}º</span><small><b class="cnt" data-to="${g[0].s}" data-d="${delays[p]*1000}">0</b> pts</small></div></div>`;
+  }).join('');
+  $('finalTeams').innerHTML = '<div class="ranklist">'+r.map(x=>`<div style="display:flex;align-items:center;gap:6px"><span class="place">${x.place}º</span><div style="flex:1;min-width:0">${teamRow(x.t,x.i,false)}</div></div>`).join('')+'</div>';
+  show('end');
+  document.querySelectorAll('#podium .cnt').forEach(el=>countUp(el,+el.dataset.to,+el.dataset.d));
+  beep('drum'); setTimeout(()=>beep('drum'),700);
+  if (top>0) setTimeout(()=>{ fireworks(6500); fx(6500); beep('win'); }, 1900);
+  save();
 }
 $('endBtn').onclick = () => { $('confirm').classList.remove('hidden'); $('noEnd').focus(); };
 $('noEnd').onclick = () => $('confirm').classList.add('hidden');
@@ -661,10 +705,23 @@ $('yesEnd').onclick = () => { $('confirm').classList.add('hidden'); endGame(); }
 $('againBtn').onclick = () => startGame(true);
 $('newBtn').onclick = () => { show('setup'); renderSetup(); };
 $('copyBtn').onclick = async () => {
-  const txt = 'Qual é a Palavra? Resultado:\n' + ranking().map((x,k)=>`${k+1}º ${duoName(x.t)}: ${x.s} pts`).join('\n');
+  const txt = 'Qual é a Palavra? Resultado:\n' + places().map(x=>`${x.place}º ${duoName(x.t)}: ${x.s} pts`).join('\n');
   try { await navigator.clipboard.writeText(txt); toast('Resultado copiado. É só colar no grupo.','ok'); }
   catch(e){ toast('Não deu para copiar aqui.','bad'); }
 };
+
+/* ================= QR CODE ================= */
+function phoneUrl(){ return location.origin+location.pathname+'?codigo='+S.seed; }
+function drawQR(){
+  const card=$('qrCard'); card.classList.toggle('hidden', S.where!=='tv');
+  if (S.where!=='tv') return;
+  $('qrCode').textContent=S.seed;
+  if (S._qrSeed===S.seed && $('qr').firstChild) return;
+  $('qr').innerHTML='';
+  if (typeof QRCode!=='function' || !/^https?:$/.test(location.protocol)) { $('qr').style.display='none'; return; }
+  $('qr').style.display='';
+  try{ new QRCode($('qr'),{text:phoneUrl(),width:256,height:256,colorDark:'#1b1340',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M}); S._qrSeed=S.seed; }catch(e){ $('qr').style.display='none'; }
+}
 
 /* ================= CELULAR ================= */
 function renderPhone(){
@@ -692,11 +749,19 @@ addEventListener('keydown',e=>{ if(e.key==='Escape') document.querySelectorAll('
 
 /* ================= TELAS E MEMÓRIA ================= */
 function show(s){ S.screen=s; ['setup','game','end','phone'].forEach(id=>$(id).classList.toggle('hidden',id!==s)); scrollTo({top:0}); save(); }
-function save(){ window.claude?.hot?.snapshot?.(()=>({...S, deck:undefined, _tvTap:0})); }
+function save(){
+  const snap = ()=>({...S, deck:undefined, _tvTap:0, _qrSeed:0, undo:null});
+  window.claude?.hot?.snapshot?.(snap);
+  if (S.seed && S.teams.length && S.screen!=='phone'){ store.set('qp.seed',S.seed); store.set('qp.next',Math.max(store.get('qp.next',0),S.wi+1)); }
+  if (S.screen!=='phone') store.set('qp.game', snap());
+}
 function boot(d){
   logo($('logoBig')); logo($('logoMini')); logo($('logoPhone'));
+  if (!d || !d.screen) d = store.get('qp.game', null);
   if (d && d.screen){ Object.assign(S, d, {players:d.players||S.players}); if(S.seed) S.deck=deckFor(S.seed); }
   renderSetup();
+  let qc=''; try{ qc=new URLSearchParams(location.search).get('codigo')||''; }catch(e){}
+  if (/^\d{4}$/.test(qc)){ S.pCode=qc; if(!d||d.pCode!==qc) S.pCard=1; show('phone'); renderPhone(); return; }
   if (S.screen==='game' && S.teams.length){ show('game'); renderGame(); }
   else if (S.screen==='end' && S.teams.length){ endGame(); }
   else if (S.screen==='phone'){ show('phone'); renderPhone(); }
