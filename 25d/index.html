@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<meta name="qp-versao" content="2026-12-18 19:25">
+<meta name="qp-versao" content="2026-12-18 19:28">
 <title>Qual é a Palavra?</title>
 <meta name="claude:search" content="Jogo de duplas de adivinhar palavras para jogar em grupo num aparelho só. Uma pessoa vê a palavra secreta e dá dicas, a parceira tenta acertar, com cronômetro, placar e pódio no fim. Visual de game show em 2.5D, com peças de letras em relevo, cartas que viram e botões grandes. Parecido com jogos de senha e de mímica falada.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -867,7 +867,7 @@ $('copyBtn').onclick = async () => {
 };
 
 /* ================= QR CODE ================= */
-function phoneUrl(){ const base=/github\.io$/.test(location.hostname)?location.origin+location.pathname:'https://bavkiq-hugby8-cittet.github.io/qualeapalavra2/25d/'; return base+'?codigo='+S.seed+(S.room?'&sala='+S.room:''); }
+function phoneUrl(){ const base=/github\.io$/.test(location.hostname)?location.origin+location.pathname:'https://bavkiq-hugby8-cittet.github.io/qualeapalavra2/25d/'; return base+'?codigo='+S.seed+(S.room?'&sala='+S.room:'')+'&v='+VERSAO.replace(/\D/g,''); }
 function drawQR(){
   const card=$('qrCard'); card.classList.toggle('hidden', S.where!=='tv');
   if (S.where!=='tv') return;
