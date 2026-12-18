@@ -737,22 +737,23 @@ function drawQR(){
 /* ================= PONTE TELÃO E CELULAR ================= */
 // O telão e o celular de quem dá a dica trocam recados por um servidor MQTT público e gratuito,
 // numa "sala" com nome sorteado. Só passam o código do jogo, o número da carta, quanto vale e os toques dos botões.
-const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'], TOPIC='qpal25d/';
+const BROKERS=['wss://mqtt.eclipseprojects.io:443/mqtt','wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'], TOPIC='qpal25d/';
 let tvCli=null, tvSeen=0, phCli=null, phLast=null, phMsg='Ligando ao telão…', phOn=false;
 function newRoom(){ const a='abcdefghjkmnpqrstuvwxyz23456789'; let r=''; try{ crypto.getRandomValues(new Uint8Array(10)).forEach(x=>r+=a[x%a.length]); }catch(e){ for(let i=0;i<10;i++) r+=a[Math.floor(Math.random()*a.length)]; } return r; }
 function hasMqtt(){ return typeof mqtt!=='undefined' && typeof mqtt.connect==='function'; }
+// Liga em vários servidores ao mesmo tempo: basta um funcionar nos dois aparelhos. Recados repetidos são ignorados.
 function mqConnect(room, who, onMsg, onState){
-  let k=0, cli=null, ok=false;
-  const go=()=>{
-    cli=mqtt.connect(BROKERS[k%BROKERS.length],{clientId:'qp'+who+'-'+newRoom(), clean:true, reconnectPeriod:2500, connectTimeout:8000, keepalive:30});
-    cli.on('connect',()=>{ ok=true; cli.subscribe(TOPIC+room+(who==='tv'?'/cmd':'/estado')); onState(true); });
-    cli.on('message',(t,m)=>{ let d=null; try{ d=JSON.parse(m.toString()); }catch(e){} if(d) onMsg(d); });
-    cli.on('close',()=>onState(false));
-    cli.on('error',()=>onState(false));
-    setTimeout(()=>{ if(!ok){ try{cli.end(true);}catch(e){} k++; go(); } },9000);   // não ligou: tenta o outro servidor
-  };
-  go();
-  return { pub:(sub,d,retain)=>{ try{ cli&&cli.connected&&cli.publish(TOPIC+room+sub, JSON.stringify(d), {qos:1, retain:!!retain}); }catch(e){} }, up:()=>!!(cli&&cli.connected) };
+  const seen=new Set(), clis=[];
+  const up=()=>clis.some(c=>c.connected);
+  BROKERS.forEach(url=>{
+    let c; try{ c=mqtt.connect(url,{clientId:'qp'+who+'-'+newRoom(), clean:true, reconnectPeriod:4000, connectTimeout:10000, keepalive:30}); }catch(e){ return; }
+    clis.push(c);
+    c.on('connect',()=>{ c.subscribe(TOPIC+room+(who==='tv'?'/cmd':'/estado')); onState(up()); });
+    c.on('message',(t,m)=>{ let d=null; try{ d=JSON.parse(m.toString()); }catch(e){} if(!d) return; if(d.id){ if(seen.has(d.id)) return; seen.add(d.id); if(seen.size>300) seen.delete(seen.values().next().value); } onMsg(d); });
+    c.on('close',()=>onState(up()));
+    c.on('error',()=>{});
+  });
+  return { up, pub:(sub,d,retain)=>{ d={...d,id:newRoom()}; const m=JSON.stringify(d); clis.forEach(c=>{ try{ c.connected&&c.publish(TOPIC+room+sub, m, {qos:1, retain:!!retain}); }catch(e){} }); } };
 }
 function tvState(){
   if (S.screen!=='game' || !S.teams.length) return {t:'fim'};
