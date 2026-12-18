@@ -3,6 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta name="qp-versao" content="2026-12-18 19:25">
 <title>Qual é a Palavra?</title>
 <meta name="claude:search" content="Jogo de duplas de adivinhar palavras para jogar em grupo num aparelho só. Uma pessoa vê a palavra secreta e dá dicas, a parceira tenta acertar, com cronômetro, placar e pódio no fim. Visual de game show em 2.5D, com peças de letras em relevo, cartas que viram e botões grandes. Parecido com jogos de senha e de mímica falada.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -121,6 +123,10 @@ input::placeholder{color:#9b97b8;font-weight:700}
 .board{position:absolute;inset:8px;width:calc(100% - 16px);height:calc(100% - 16px);background:#fff;border-radius:14px;touch-action:none;cursor:crosshair;z-index:2}
 .callout{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:4;font:400 26px/1.1 "Lilita One";font-style:normal;background:var(--ink);color:#fff;border-radius:16px;padding:10px 18px;white-space:nowrap;box-shadow:0 5px 0 rgba(0,0,0,.3)}
 .callout.now{background:var(--sun);color:var(--ink);border:3px solid var(--ink);animation:pulse 1s ease-in-out infinite}
+.pturn{margin-top:14px;background:var(--sun);border:3px solid var(--ink);border-radius:18px;padding:12px 14px;text-align:center;box-shadow:0 5px 0 var(--ink)}
+.pturn b{display:block;font:400 30px/1.1 'Lilita One'}.pturn span{font-weight:900;font-size:15px}
+.pcover{margin-top:16px;display:grid;justify-items:center;gap:12px;text-align:center;background:var(--deep);color:#fff;border:3px solid var(--ink);border-radius:20px;padding:22px 16px;box-shadow:0 6px 0 var(--ink)}
+.pcover b{font:400 34px/1.1 'Lilita One';text-shadow:0 3px 0 var(--ink)}.pcover span{font-weight:800}
 .donebtn{width:100%;min-height:58px;font-size:19px;margin-bottom:12px}
 .act.gate .judge{opacity:.45}
 #pPad{display:block;width:100%;aspect-ratio:4/3;background:#fff;border:3px solid var(--ink);border-radius:16px;touch-action:none;box-shadow:0 5px 0 var(--ink)}
@@ -357,12 +363,15 @@ details#typeBox[open]{display:grid;gap:12px}
     <div class="topbar"><div class="logo mini" id="logoPhone" aria-label="Qual é a Palavra?"></div><button class="btn white" id="phoneBack">Voltar</button></div>
     <div class="card phone">
       <h2>Celular de quem dá a dica</h2>
+      <p class="muted" id="pVer" style="margin:2px 0 0;font-size:12px;font-weight:800"></p>
       <p class="muted" id="pHelp" style="margin:6px 0 16px">Digite o código e o número da carta que aparecem no telão. A palavra fica só aqui.</p>
       <div class="pgrid">
         <label><span class="label">Código do jogo</span><input type="text" id="pCode" inputmode="numeric" maxlength="4" placeholder="0000"></label>
         <div><span class="label">Carta</span><div class="row stepper"><button class="btn white icon" id="pMinus" aria-label="Carta anterior">&minus;</button><input type="text" id="pCard" inputmode="numeric" maxlength="3" value="1" aria-label="Número da carta"><button class="btn white icon" id="pPlus" aria-label="Próxima carta">+</button></div></div>
       </div>
-      <div class="wordwrap" style="margin-top:20px">
+      <div class="pturn hidden" id="pTurn"></div>
+      <div class="pcover hidden" id="pCover"><b id="pCoverName"></b><span>Passe o celular para essa pessoa. A palavra fica escondida até ela tocar.</span><button class="btn big pink" type="button" id="pMe">Sou eu, mostrar</button></div>
+      <div class="wordwrap" id="pWrap" style="margin-top:20px">
         <button class="wordcard" id="pWordCard" aria-pressed="false" aria-label="Mostrar a palavra">
           <span class="face front"><b>?</b><span>Toque para ver a palavra</span></span>
           <span class="face back"><small id="pLabel">A palavra é</small><strong id="pSecret"></strong><small>Toque para esconder</small></span>
@@ -871,10 +880,25 @@ function drawQR(){
   try{ new QRCode($('qr'),{text:phoneUrl(),width:256,height:256,colorDark:'#1b1340',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M}); S._qrSeed=S.seed+'|'+S.room; }catch(e){ $('qr').style.display='none'; }
 }
 
+/* ================= VERSÃO: o celular e o telão sempre pegam a última ================= */
+const VERSAO = (document.querySelector('meta[name="qp-versao"]')||{}).content || '';
+function checaVersao(){
+  if (!/^https?:$/.test(location.protocol) || !/github\.io$/.test(location.hostname)) return;
+  fetch(location.pathname+'?v='+Date.now(), {cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{
+    const m=t.match(/name="qp-versao" content="([^"]+)"/);
+    if (m && m[1]!==VERSAO && !tick && S.screen!=='end'){ save(); const u=new URL(location.href); u.searchParams.set('v',Date.now()); location.replace(u.toString()); }
+  }).catch(()=>{});
+}
+if (typeof fetch==='function' && /^https?:$/.test(location.protocol) && /github\.io$/.test(location.hostname) && !/^x\./.test(location.hostname)){
+  setTimeout(checaVersao, 1500); setInterval(checaVersao, 90000);
+  addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible') checaVersao(); });
+}
+
 /* ================= PONTE TELÃO E CELULAR ================= */
 // O telão e o celular de quem dá a dica trocam recados por um servidor MQTT público e gratuito,
 // numa "sala" com nome sorteado. Só passam o código do jogo, o número da carta, quanto vale e os toques dos botões.
 const BROKERS=['wss://mqtt.eclipseprojects.io:443/mqtt','wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'], TOPIC='qpal25d/';
+let phOk='', phCovered='';
 let tvCli=null, tvSeen=0, phCli=null, phLast=null, phMsg='Ligando ao telão…', phOn=false;
 function newRoom(){ const a='abcdefghjkmnpqrstuvwxyz23456789'; let r=''; try{ crypto.getRandomValues(new Uint8Array(10)).forEach(x=>r+=a[x%a.length]); }catch(e){ for(let i=0;i<10;i++) r+=a[Math.floor(Math.random()*a.length)]; } return r; }
 function hasMqtt(){ return typeof mqtt!=='undefined' && typeof mqtt.connect==='function'; }
@@ -894,7 +918,7 @@ function mqConnect(room, who, onMsg, onState){
 }
 function tvState(){
   if (S.screen!=='game' || !S.teams.length) return {t:'fim', n:Date.now()};
-  return {t:'estado', code:S.seed, card:S.wi+1, val:S.firstTry?2:1, timer:!!tick, mode:jeito(), phase:S.phase||'', n:Date.now()};
+  return {t:'estado', code:S.seed, card:S.wi+1, val:S.firstTry?2:1, timer:!!tick, mode:jeito(), phase:S.phase||'', giver:giver().name, guesser:guesser().name, n:Date.now()};
 }
 function tvBroadcast(){ if (tvCli) tvCli.pub('/estado', tvState(), true); tvLinkStatus(); }
 function tvLinkStatus(){
@@ -931,7 +955,9 @@ function phLink(){
   if (!S.pRoom) return phUI();
   if (!hasMqtt()){ phMsg='Não consegui carregar a ponte. Confira a internet e recarregue a página.'; return phUI(); }
   if (phCli) return phUI();
-  phCli = mqConnect(S.pRoom, 'cel', phData, up=>{ phOn=up; phMsg = up ? 'Procurando o telão…' : 'Ligando ao telão…'; if(up) phCli&&phCli.pub('/cmd',{a:'oi'}); phUI(); });
+  phCli = mqConnect(S.pRoom, 'cel', phData, up=>{ phOn=up; phMsg = up ? 'Procurando o telão… Ele precisa estar com a partida aberta.' : 'Ligando ao telão…'; if(up) phCli&&phCli.pub('/cmd',{a:'oi'}); phUI(); });
+  setTimeout(()=>{ if(!phOn){ phMsg='Não consegui ligar ao telão. Confira a internet do celular e leia o QR de novo. Os botões do notebook continuam valendo.'; phUI(); } else if(!phLast){ phMsg='O celular está na internet, mas o telão não respondeu. Confira se a partida está aberta no notebook e leia o QR de novo.'; phUI(); } }, 15000);
+  setInterval(()=>{ if(phOn && phCli) phCli.pub('/cmd',{a:'oi'}); }, phLast?60000:5000);
   phUI();
 }
 function phData(d){
@@ -950,6 +976,7 @@ function phSend(a, extra){
   return true;
 }
 function phUI(){
+  $('pVer').textContent = 'Versão '+VERSAO+(S.pRoom?' · ligado pela sala '+S.pRoom.slice(0,4):'');
   const box=$('pLive'); box.classList.toggle('hidden', !S.pRoom);
   $('pHelp').textContent = S.pRoom ? 'Este celular está ligado ao telão: a carta muda sozinha. Toque no cartão para ver a palavra.' : 'Digite o código e o número da carta que aparecem no telão. A palavra fica só aqui.';
   if (!S.pRoom) return;
@@ -966,6 +993,14 @@ function phUI(){
   document.querySelectorAll('#pClueForm button,#pGuessForm button').forEach(b=>b.disabled=!live);
   $('pUndo').disabled=!on;
   $('pTime').textContent = live && phLast.timer ? 'Pausar' : 'Tempo';
+  $('pTurn').classList.toggle('hidden', !live);
+  if (live) $('pTurn').innerHTML = `<b>Vez de ${esc(phLast.giver||'')}</b><span>${esc(phLast.giver||'')} dá a dica, ${esc(phLast.guesser||'')} adivinha</span>`;
+  const hk = live ? phLast.card+'|'+phLast.giver : '';
+  const cover = live && phLast.giver && hk!==phOk;
+  $('pCover').classList.toggle('hidden', !cover); $('pCoverName').textContent = cover ? `Vez de ${phLast.giver}` : '';
+  $('pMe').textContent = cover ? `Sou ${phLast.giver}, mostrar` : 'Sou eu, mostrar';
+  ['pWrap','pLive'].forEach(id=>$(id).style.display = cover ? 'none' : '');
+  if (cover && phCovered!==hk){ phCovered=hk; $('pWordCard').classList.remove('on'); try{ navigator.vibrate&&navigator.vibrate([60,60,60]); }catch(e){} }
 }
 /* ---------- desenho: celular desenha, telão mostra ao vivo ---------- */
 let strokes=[], padCard=0;
@@ -1003,6 +1038,7 @@ makePad($('pPad'), ()=>{ if(!phLast||phLast.t!=='estado'||phLast.phase==='chute'
 makePad($('tvBoard'), ()=>{ if(S.revealed) return false; if(S.phase==='chute'){ toast('O tempo acabou: agora é a hora do chute.','warn'); return false; } if(S.phase==='pre') start(); return true; },
   (k,pts,first)=>addStroke(k, first?pts:pts.slice(1), false));
 $('pClear').onclick=()=>padClear(true);
+$('pMe').onclick=()=>{ phOk = phLast ? phLast.card+'|'+phLast.giver : ''; beep('tap'); phUI(); padDraw(); };
 $('pDone').onclick=()=>phSend('pronto');
 $('pOk').onclick=()=>phSend('ok');
 $('pErr').onclick=()=>phSend('erro');
