@@ -69,6 +69,15 @@ input::placeholder{color:#9b97b8;font-weight:700}
 .photo-pick{position:relative;width:52px;height:52px;flex:none;border:3px dashed var(--ink);border-radius:50%;display:grid;place-items:center;background:#fff;cursor:pointer;overflow:hidden}
 .photo-pick input{position:absolute;inset:0;opacity:0;cursor:pointer}
 .photo-pick img{width:100%;height:100%;object-fit:cover}
+#players .avbtn{border:0;background:none;padding:0;cursor:pointer;position:relative;border-radius:50%}
+#players .avbtn::after{content:'';position:absolute;right:-3px;bottom:-3px;width:18px;height:18px;border-radius:50%;background:var(--sun) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231b1340' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8h3l2-3h6l2 3h3v11H4z'/%3E%3C/svg%3E") center/11px no-repeat;border:2px solid var(--ink)}
+.camcard{text-align:center}
+.camview{position:relative;width:min(70vw,340px);aspect-ratio:1;margin:6px auto 12px;border-radius:50%;overflow:hidden;border:5px solid var(--ink);box-shadow:0 8px 0 var(--ink);background:#222}
+.camview video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+#camCount{position:absolute;inset:0;display:grid;place-items:center;font:400 120px/1 'Lilita One';color:#fff;text-shadow:0 6px 0 var(--ink)}
+.camview.flash::after{content:'';position:absolute;inset:0;background:#fff;animation:flash .45s ease-out forwards}
+@keyframes flash{to{opacity:0}}
+#cam .row{justify-content:center;flex-wrap:wrap}
 .photo-pick svg{width:24px;height:24px}
 #players{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
 #players li{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 8px;background:#fff;border:3px solid var(--ink);border-radius:16px;box-shadow:0 4px 0 var(--ink);animation:pop .35s cubic-bezier(.3,1.6,.5,1)}
@@ -395,6 +404,14 @@ details#typeBox[open]{display:grid;gap:12px}
     <div class="row"><button class="btn white" id="noEnd">Continuar jogando</button><button class="btn red" id="yesEnd">Encerrar</button></div>
   </div>
 </div>
+<div class="modal hidden" id="cam" role="dialog" aria-modal="true" aria-labelledby="camT">
+  <div class="card camcard">
+    <h2 id="camT">Foto do jogador</h2>
+    <div class="camview" id="camView"><video id="camVid" autoplay playsinline muted></video><div id="camCount" aria-live="assertive"></div></div>
+    <p class="muted" id="camMsg">Olhe para a câmera do notebook e sorria.</p>
+    <div class="row"><button class="btn white" id="camCancel">Cancelar</button><button class="btn white" id="camFile">Escolher arquivo</button><button class="btn pink" id="camShot">Tirar foto</button></div>
+  </div>
+</div>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="burst" aria-hidden="true"></div>
 
@@ -506,7 +523,7 @@ function seg(id, opts, key){
 }
 function renderSetup(){
   const ul=$('players'), n=S.players.length;
-  ul.innerHTML = n ? S.players.map((p,i)=>`<li>${av(p)}<span>${esc(p.name)}</span><button type="button" data-i="${i}" aria-label="Tirar ${esc(p.name)}">${I.trash}</button></li>`).join('') : '<li class="empty">Ninguém ainda. Coloque de 4 a 10 nomes.</li>';
+  ul.innerHTML = n ? S.players.map((p,i)=>`<li><button type="button" class="avbtn" data-cam="${i}" aria-label="Tirar foto de ${esc(p.name)}">${av(p)}</button><span>${esc(p.name)}</span><button type="button" data-i="${i}" aria-label="Tirar ${esc(p.name)}">${I.trash}</button></li>`).join('') : '<li class="empty">Ninguém ainda. Coloque de 4 a 10 nomes.</li>';
   const ok = n>=4 && n%2===0;
   $('count').textContent = ok ? `${n} jogadores, ${n/2} duplas. Pode começar!` : n<4 ? `Faltam ${4-n} para começar (mínimo 4).` : 'Precisa de número par: coloque mais um ou tire alguém.';
   $('count').className = 'hint'+(ok?' ok':'');
@@ -518,12 +535,51 @@ function renderSetup(){
   $('whereHint').textContent = S.where==='tv' ? 'O telão mostra vez, tempo e placar. Quem dá a dica vê a palavra no próprio celular, com o código do jogo.' : 'O aparelho passa de mão em mão. Quem dá a dica toca no cartão para ver a palavra.';
   seg('segMode',[['aleatorio','Sortear'],['ordem','Na ordem da lista']],'mode');
 }
-$('players').onclick = e => { const b=e.target.closest('button[data-i]'); if(!b) return; S.players.splice(+b.dataset.i,1); persistPlayers(); renderSetup(); save(); };
+$('players').onclick = e => { const cb=e.target.closest('button[data-cam]'); if(cb) return openCam(+cb.dataset.cam); const b=e.target.closest('button[data-i]'); if(!b) return; S.players.splice(+b.dataset.i,1); persistPlayers(); renderSetup(); save(); };
 function persistPlayers(){ store.set('qp.players', S.players); }
+/* ---------- foto: câmera do notebook ou arquivo ---------- */
+let camTarget=-1, camStream=null, camBusy=false;
+function cropTo(src, w, h, mirror){ const c=document.createElement('canvas'),s=200,m=Math.min(w,h); c.width=c.height=s; const x=c.getContext('2d'); if(mirror){ x.translate(s,0); x.scale(-1,1); } x.drawImage(src,(w-m)/2,(h-m)/2,m,m,0,0,s,s); return c.toDataURL('image/jpeg',.8); }
+function setPhoto(data){
+  if (camTarget>=0 && S.players[camTarget]){ S.players[camTarget].photo=data; persistPlayers(); renderSetup(); save(); toast(`Foto de ${S.players[camTarget].name} pronta.`,'ok'); }
+  else { pendingPhoto=data; $('photoPrev').innerHTML=`<img alt="" src="${data}">`; $('name').focus(); }
+}
+const canCam = () => !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+async function openCam(target){
+  camTarget = target;
+  if (!canCam()){ $('photo').click(); return; }
+  $('cam').classList.remove('hidden'); $('camCount').textContent=''; $('camShot').disabled=true;
+  $('camT').textContent = target>=0 && S.players[target] ? `Foto de ${S.players[target].name}` : 'Foto do jogador';
+  $('camMsg').textContent='Ligando a câmera… Se o navegador perguntar, toque em Permitir.';
+  try{
+    camStream = await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:720},height:{ideal:720}},audio:false});
+    if ($('cam').classList.contains('hidden')) return camStop();
+    $('camVid').srcObject=camStream; await $('camVid').play().catch(()=>{});
+    $('camMsg').textContent='Olhe para a câmera e sorria. A foto sai em 3 segundos.'; $('camShot').disabled=false; $('camShot').focus();
+  }catch(e){
+    $('camMsg').textContent = e && e.name==='NotAllowedError' ? 'O navegador não liberou a câmera. Libere no cadeado ao lado do endereço, ou escolha um arquivo.' : 'Não achei uma câmera aqui. Dá para escolher um arquivo.';
+  }
+}
+function camStop(){ try{ camStream && camStream.getTracks().forEach(t=>t.stop()); }catch(e){} camStream=null; camBusy=false; $('camVid').srcObject=null; $('cam').classList.add('hidden'); }
+$('camCancel').onclick = camStop;
+$('camFile').onclick = () => { const t=camTarget; camStop(); camTarget=t; $('photo').click(); };
+$('camShot').onclick = () => {
+  if (camBusy || !camStream) return; camBusy=true; $('camShot').disabled=true;
+  let n=3; $('camCount').textContent=n; beep('tick');
+  const t=setInterval(()=>{ n--; if(n>0){ $('camCount').textContent=n; beep('tick'); return; }
+    clearInterval(t); $('camCount').textContent=''; const v=$('camVid');
+    $('camView').classList.remove('flash'); void v.offsetWidth; $('camView').classList.add('flash'); beep('ok');
+    const data = v.videoWidth ? cropTo(v, v.videoWidth, v.videoHeight, true) : '';
+    setTimeout(()=>{ camStop(); if(data) setPhoto(data); else toast('A câmera não mandou imagem. Tente de novo.','bad'); }, 450);
+  }, 800);
+};
+$('cam').addEventListener('click', e=>{ if(e.target===$('cam')) camStop(); });
+addEventListener('keydown', e=>{ if(e.key==='Escape' && camStream) camStop(); });
+document.querySelector('.photo-pick').addEventListener('click', e=>{ if (e.target===$('photo') && e.isTrusted===false) return; if (canCam() && matchMedia('(pointer:fine)').matches){ e.preventDefault(); openCam(-1); } else camTarget=-1; });
 $('photo').onchange = () => {
   const f=$('photo').files[0]; if(!f) return;
   const img=new Image(), url=URL.createObjectURL(f);
-  img.onload=()=>{const c=document.createElement('canvas'),s=200,m=Math.min(img.width,img.height);c.width=c.height=s;c.getContext('2d').drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,s,s);pendingPhoto=c.toDataURL('image/jpeg',.8);$('photoPrev').innerHTML=`<img alt="" src="${pendingPhoto}">`;URL.revokeObjectURL(url);};
+  img.onload=()=>{ setPhoto(cropTo(img,img.width,img.height,false)); URL.revokeObjectURL(url); $('photo').value=''; };
   img.onerror=()=>toast('Não consegui abrir essa foto.','bad');
   img.src=url;
 };
@@ -533,7 +589,7 @@ $('addForm').onsubmit = e => {
   const name=$('name').value.trim().replace(/\s+/g,' ') || `Jogador ${S.players.length+1}`;
   if (S.players.some(p=>norm(p.name)===norm(name))) return toast(`Já tem alguém chamado ${name}.`,'warn');
   S.players.push({id:Math.random().toString(36).slice(2,9), name, photo:pendingPhoto, hue:(S.players.length*47+20)%360});
-  pendingPhoto=''; $('photo').value=''; $('name').value=''; $('photoPrev').innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
+  pendingPhoto=''; camTarget=-1; $('photo').value=''; $('name').value=''; $('photoPrev').innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
   beep('tap'); persistPlayers(); renderSetup(); save(); $('name').focus();
 };
 $('startBtn').onclick = () => startGame(false);
