@@ -756,7 +756,7 @@ function mqConnect(room, who, onMsg, onState){
   return { up, pub:(sub,d,retain)=>{ d={...d,id:newRoom()}; const m=JSON.stringify(d); clis.forEach(c=>{ try{ c.connected&&c.publish(TOPIC+room+sub, m, {qos:1, retain:!!retain}); }catch(e){} }); } };
 }
 function tvState(){
-  if (S.screen!=='game' || !S.teams.length) return {t:'fim'};
+  if (S.screen!=='game' || !S.teams.length) return {t:'fim', n:Date.now()};
   return {t:'estado', code:S.seed, card:S.wi+1, val:S.firstTry?2:1, timer:!!tick, n:Date.now()};
 }
 function tvBroadcast(){ if (tvCli) tvCli.pub('/estado', tvState(), true); tvLinkStatus(); }
@@ -793,6 +793,7 @@ function phLink(){
 }
 function phData(d){
   if (!d || (d.t!=='estado' && d.t!=='fim')) return;
+  if (phLast && d.n && phLast.n && d.n<phLast.n) return;   // recado velho de outro servidor
   const changed = d.t==='estado' && (!phLast || phLast.t!=='estado' || phLast.card!==d.card || phLast.code!==d.code);
   phLast=d;
   if (changed){ S.pCode=String(d.code); S.pCard=d.card; renderPhone(); }
