@@ -115,6 +115,16 @@ input::placeholder{color:#9b97b8;font-weight:700}
 .wordwrap{perspective:900px}
 .wordcard{position:relative;display:block;width:100%;height:170px;border:0;padding:0;background:none;cursor:pointer;transform-style:preserve-3d;transition:transform .55s cubic-bezier(.3,1.3,.5,1)}
 .wordcard.on{transform:rotateY(180deg)}
+.mbadge{position:absolute;top:10px;left:10px;font:400 16px/1 "Lilita One";font-style:normal;background:var(--sun);color:var(--ink);border:3px solid var(--ink);border-radius:999px;padding:6px 12px;box-shadow:0 3px 0 var(--ink);z-index:3}
+.mbadge.m-mimica{background:var(--mint)}.mbadge.m-desenho{background:#fff}.mbadge:empty{display:none}
+.wordcard.draw{height:340px}
+.board{position:absolute;inset:8px;width:calc(100% - 16px);height:calc(100% - 16px);background:#fff;border-radius:14px;touch-action:none;cursor:crosshair;z-index:2}
+.callout{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:4;font:400 26px/1.1 "Lilita One";font-style:normal;background:var(--ink);color:#fff;border-radius:16px;padding:10px 18px;white-space:nowrap;box-shadow:0 5px 0 rgba(0,0,0,.3)}
+.callout.now{background:var(--sun);color:var(--ink);border:3px solid var(--ink);animation:pulse 1s ease-in-out infinite}
+.donebtn{width:100%;min-height:58px;font-size:19px;margin-bottom:12px}
+.act.gate .judge{opacity:.45}
+#pPad{display:block;width:100%;aspect-ratio:4/3;background:#fff;border:3px solid var(--ink);border-radius:16px;touch-action:none;box-shadow:0 5px 0 var(--ink)}
+.padrow{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:900}
 .face{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:6px;border:3px solid var(--ink);border-radius:var(--r);backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 8px 0 var(--ink),0 20px 30px rgba(0,0,40,.35);padding:12px}
 .face.front{background:repeating-linear-gradient(45deg,var(--pink) 0 18px,#ff6aa0 18px 36px);color:#fff}
 .face.front b{font:400 64px/1 "Lilita One";text-shadow:0 5px 0 var(--pink2),0 5px 0 var(--ink)}
@@ -230,7 +240,7 @@ details#typeBox[open]{display:grid;gap:12px}
   .game-grid{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
   .turn .who h2{font-size:44px}.turn .role b{font-size:22px}.turn .role small{font-size:16px}
   .av.lg{width:110px;height:110px;font-size:48px}
-  .wordcard{height:240px}.face.front b{font-size:90px}.face.front span{font-size:20px}.face.back strong{font-size:72px}
+  .wordcard{height:240px}.wordcard.draw{height:420px}.mbadge{font-size:22px}.callout{font-size:38px}.face.front b{font-size:90px}.face.front span{font-size:20px}.face.back strong{font-size:72px}
   .timer{width:240px;height:240px}.timer .in{width:176px;height:176px}.timer b{font-size:80px}.timer small{font-size:16px}
   #score h2,#hist h2{font-size:34px}.team .nm{font-size:22px}.team .pts{font-size:48px}.team .duo .av{width:54px;height:54px;font-size:22px}.team .bar{height:14px}
   .pill{font-size:20px;padding:8px 18px}.judge .btn{min-height:72px;font-size:26px}
@@ -294,7 +304,7 @@ details#typeBox[open]{display:grid;gap:12px}
         <div class="stage">
           <div class="wordwrap">
             <button class="wordcard" id="wordCard" aria-pressed="false" aria-label="Mostrar a palavra secreta">
-              <span class="face front"><b id="frontBig">?</b><span id="frontHint">Só quem dá a dica: toque para ver</span></span>
+              <span class="face front"><i class="mbadge" id="modeBadge"></i><b id="frontBig">?</b><span id="frontHint">Só quem dá a dica: toque para ver</span><canvas id="tvBoard" class="board hidden" aria-label="Desenho"></canvas><em class="callout hidden" id="callout"></em></span>
               <span class="face back"><small>A palavra é</small><strong id="secret"></strong><small>Toque para esconder</small></span>
             </button>
           </div>
@@ -307,6 +317,7 @@ details#typeBox[open]{display:grid;gap:12px}
           </div>
         </div>
         <div class="card act">
+          <button class="btn blue donebtn hidden" id="doneBtn">Terminei: hora do chute</button>
           <div class="judge">
             <button class="btn mint" id="rightBtn">Acertou!</button>
             <button class="btn red" id="wrongBtn">Errou</button>
@@ -358,6 +369,8 @@ details#typeBox[open]{display:grid;gap:12px}
       </div>
       <div class="plive hidden" id="pLive">
         <p class="lstate" id="pLiveState">Ligando ao telão…</p>
+        <div id="pPadBox" class="hidden"><div class="padrow"><span>Desenhe aqui: aparece no telão</span><button class="btn white" id="pClear" type="button">Limpar</button></div><canvas id="pPad" aria-label="Quadro de desenho"></canvas></div>
+        <button class="btn blue donebtn hidden" id="pDone" type="button">Terminei: hora do chute</button>
         <div class="judge"><button class="btn mint" id="pOk">Acertou!</button><button class="btn red" id="pErr">Errou</button></div>
         <div class="tools" style="grid-template-columns:repeat(4,minmax(0,1fr))"><button class="btn white" id="pTime">Tempo</button><button class="btn white" id="pSwap">Trocar</button><button class="btn white" id="pSkip">Pular</button><button class="btn white" id="pUndo">Desfazer</button></div>
         <form id="pClueForm" class="row" autocomplete="off"><input type="text" id="pClue" placeholder="A dica que você deu (opcional)" aria-label="Dica" enterkeyhint="send" maxlength="40"><button class="btn" type="submit">Dica</button></form>
@@ -387,6 +400,8 @@ details#typeBox[open]{display:grid;gap:12px}
     <ol>
       <li>Os jogadores formam duplas. Em cada vez, um da dupla dá a dica e o outro adivinha.</li>
       <li>No telão: quem dá a dica abre este jogo no celular, toca em "Vou dar a dica", digita o código e a carta que aparecem na TV e vê a palavra só ali. Num aparelho só: toque no cartão rosa para ver e esconda depois.</li>
+      <li>Cada carta vem com um jeito: <b>dica falada</b>, <b>mímica</b> ou <b>desenho</b>. No desenho, quem dá a dica desenha no celular e o telão mostra ao vivo.</li>
+      <li>Na mímica e no desenho, ninguém chuta enquanto o tempo corre. Quando o tempo acaba (ou quem dá a dica aperta Terminei), quem adivinha diz <b>uma palavra só</b>: é o chute dele.</li>
       <li>Acertou de primeira: <b>2 pontos</b>. Se a primeira dupla errar ou o tempo acabar, a palavra passa para a próxima dupla, valendo <b>1 ponto</b>.</li>
       <li>Se nenhuma dupla acertar, a palavra é revelada e vem outra.</li>
       <li>Nenhuma palavra se repete na noite: a revanche e um jogo novo continuam do ponto onde o baralho parou.</li>
@@ -447,6 +462,33 @@ const WORDS = [...new Set(("Amor Gato Casa Pão Anel Mesa Bolo Onça Alvo Vela A
 function rng(seed){ let a=seed>>>0; return ()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}; }
 function deckFor(seed){ const r=rng(seed), a=[...WORDS]; for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
 const wordAt = (seed, card) => { const d=deckFor(seed); return d[((card-1)%d.length+d.length)%d.length]; };
+/* Cada palavra tem os jeitos que combinam com ela: dica falada sempre, e às vezes mímica (M) e/ou desenho (D). */
+const JEITOS = {};
+(("D:Gato Casa Pão Anel Mesa Bolo Alvo Vela Abacate Bola Gaveta Ilha Janela Kiwi Limão Mala Navio Olho Porta Queijo Rato Sapo Xícara Zebra Estrela Fogo Peixe Quadro Sol Ovo Leite Igreja Jardim Noite "+
+"Praia Montanha Deserto Parque Girafa Panda Urso Águia Tubarão Baleia Formiga Abelha Jacaré Tartaruga Papagaio Tigre "+
+"Pizza Hambúrguer Sorvete Chocolate Banana Laranja Maçã Abacaxi Morango Manga Batata Cenoura Melancia Brigadeiro Coxinha "+
+"Computador Tablet Teclado Mouse Monitor Impressora Sofá Cama Televisão Geladeira Fogão Cadeira Tapete Abajur Relógio Ventilador Travesseiro "+
+"Trem Ônibus Barco Caminhão Helicóptero Submarino Foguete Árvore Flor Nuvem Chuva Neve Vulcão Cachoeira Arco-íris Trovão Lua Oceano "+
+"Camisa Calça Vestido Sapato Boné Chapéu Meia Biquíni Cabeça Perna Pé Coração Orelha Nariz "+
+"Chave Cinto Livro Lápis Garfo Colher Prato Copo Garrafa Escada Mochila Caverna Iceberg Diamante Pedra Hospital Estádio Hotel "+
+"Panetone Trenó Pisca-pisca Presente Sino Fogos Peru Presépio|"+
+"M:Dança Banho Médico Professor Bombeiro Piloto Dentista Padeiro Motorista Cozinheiro Palhaço Astronauta Pescador Cinema Teatro "+
+"Macaco Futebol Vôlei Basquete Natação Tênis Ciclismo Boxe Judô Surfe Corrida "+
+"Correr Cantar Dançar Nadar Comer Beber Dormir Sonhar Trabalhar Estudar Pular Abraçar "+
+"Violão Piano Bateria Flauta Saxofone Violino Guitarra Trompete Pandeiro Sanfona "+
+"Alegria Tristeza Raiva Medo Ansiedade Felicidade Alegre Triste Feliz Calmo Quente Sabonete Toalha Perfume Remédio Terror Champanhe Vovó Abraço|"+
+"DM:Leão Elefante Cachorro Cobra Lobo Coelho Golfinho Galinha Pinguim Avião Bicicleta Moto Celular Câmera Fone Casaco Luva Cachecol Óculos "+
+"Braço Mão Joelho Cotovelo Ombro Barriga Martelo Tesoura Panela Faca Guarda-chuva Caneta Espelho Piscina Rena Papai-Noel Pipoca Dedo Gelo Vento Espelho")
+ .split('|')).forEach(g=>{ const [k,l]=g.split(':'); l.split(' ').filter(Boolean).forEach(w=>JEITOS[w]=k); });
+const JNOME={dica:'Dica falada', mimica:'Mímica', desenho:'Desenho'};
+function hash32(str){ let h=2166136261; for(const c of str){ h^=c.codePointAt(0); h=Math.imul(h,16777619); } return h>>>0; }
+function modeFor(seed, w){
+  const ok=JEITOS[w]||'', r=hash32(seed+'|'+w)%100;
+  if (!ok || r<35) return 'dica';                     // 35% fica na dica falada, mesmo quando dá para desenhar ou fazer mímica
+  if (ok==='D') return 'desenho'; if (ok==='M') return 'mimica';
+  return r%2 ? 'desenho' : 'mimica';
+}
+const modeAt = (seed, card) => modeFor(seed, wordAt(seed, card));
 
 /* ================= ÍCONES ================= */
 const I = {
@@ -611,8 +653,14 @@ function startGame(rematch){
 const giver = () => S.teams[S.team][S.roles[S.team]];
 const guesser = () => S.teams[S.team][1-S.roles[S.team]];
 const word = () => S.deck[S.wi % S.deck.length];
+const jeito = () => S.seed ? modeFor(S.seed, word()) : 'dica';
+const special = () => jeito()!=='dica';
 
-function newTurn(){ stop(); S.left=S.time; S.revealed=false; renderGame(); save(); }
+function newTurn(){ stop(); S.left=S.time; S.revealed=false; S.phase = special() ? 'pre' : ''; strokes=[]; renderGame(); save(); }
+function timeUp(){
+  if (special() && S.phase!=='chute'){ stop(); S.phase='chute'; beep('end'); toast(`Acabou o tempo! ${guesser().name}: diga UMA palavra.`,'warn'); renderGame(); save(); tvBroadcast(); }
+  else miss('', 'tempo');
+}
 function snap(){ S.undo = JSON.stringify({scores:S.scores,roles:S.roles,wi:S.wi,starter:S.starter,team:S.team,firstTry:S.firstTry,tried:S.tried,hist:S.hist,wordNo:S.wordNo}); }
 function log(k, txt, who, pts){ S.hist.unshift({k, txt, who, pts:pts||0, w:word()}); }
 
@@ -667,7 +715,7 @@ function undo(){
 }
 
 /* ---------- tempo ---------- */
-function start(){ if (tick) return; tick=setInterval(()=>{ S.left--; drawTimer(); if(S.left<=5&&S.left>0) beep('tick'); if(S.left<=0){ stop(); miss('', 'tempo'); } },1000); drawTimer(); }
+function start(){ if (tick) return; tick=setInterval(()=>{ S.left--; drawTimer(); if(S.left<=5&&S.left>0) beep('tick'); if(S.left<=0){ stop(); timeUp(); } },1000); if(special() && S.phase==='pre'){ S.phase='vai'; renderGame(); } drawTimer(); }
 function stop(){ clearInterval(tick); tick=null; drawTimer(); }
 function drawTimer(){
   $('timeLeft').textContent=Math.max(0,S.left);
@@ -686,14 +734,23 @@ function renderGame(){
   $('codePill').textContent = `Código ${S.seed}`;
   $('codePill').classList.toggle('hidden', !tv);
   document.querySelector('#wordCard .front').classList.toggle('tv', tv);
-  const fb=$('frontBig'), key=S.wi+'|'+S.team+'|'+S.roles[S.team];
-  if (tv){ fb.innerHTML=`<svg class="ph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5" fill="#fff"/><path d="M10.5 18.5h3"/></svg>${esc(g.name)}, olhe o celular!`; if(S._nudge!==key){ S._nudge=key; const f=document.querySelector('#wordCard .front'); f.classList.remove('nudge'); void f.offsetWidth; f.classList.add('nudge'); } }
-  else fb.textContent='?';
+  const fb=$('frontBig'), key=S.wi+'|'+S.team+'|'+S.roles[S.team], jm=jeito(), draw=jm==='desenho';
+  $('modeBadge').textContent=JNOME[jm]; $('modeBadge').className='mbadge m-'+jm;
+  $('wordCard').classList.toggle('draw', draw); $('tvBoard').classList.toggle('hidden', !draw);
+  const co=$('callout'), quiet = jm!=='dica' && S.phase==='vai', now = jm!=='dica' && S.phase==='chute';
+  co.classList.toggle('hidden', !(quiet||now)); co.classList.toggle('now', now);
+  co.textContent = now ? `${a.name}: diga UMA palavra!` : quiet ? 'Silêncio! Só chuta quando o tempo acabar' : '';
+  $('doneBtn').classList.toggle('hidden', !(jm!=='dica' && S.phase!=='chute'));
+  $('doneBtn').textContent = S.phase==='pre' ? 'Pular o tempo: hora do chute' : 'Terminei: hora do chute';
+  document.querySelector('.act').classList.toggle('gate', jm!=='dica' && S.phase!=='chute');
+  if (draw) setTimeout(drawBoard,0);
+  if (tv){ fb.innerHTML=`<svg class="ph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5" fill="#fff"/><path d="M10.5 18.5h3"/></svg>${esc(g.name)}, ${jm==='mimica'?'faça a mímica':jm==='desenho'?'desenhe no celular':'olhe o celular'}!`; if(S._nudge!==key){ S._nudge=key; const f=document.querySelector('#wordCard .front'); f.classList.remove('nudge'); void f.offsetWidth; f.classList.add('nudge'); } }
+  else fb.textContent = jm==='dica' ? '?' : JNOME[jm]+'!';
   $('turn').innerHTML = `<div class="role">${av(g,'lg')}<small>Dá a dica</small><b>${esc(g.name)}</b></div>
     <div class="who"><span class="muted" style="font-weight:900;font-size:13px">${S.firstTry?'Vale 2 pontos':'Vale 1 ponto'}</span><h2>Vez de ${esc(duoName(t))}</h2><div class="arrow">dica &rarr; chute</div></div>
     <div class="role">${av(a,'lg')}<small>Adivinha</small><b>${esc(a.name)}</b></div>`;
   $('secret').textContent = word();
-  $('frontHint').textContent = tv ? `A palavra da carta ${S.wi+1} está lá. Código ${S.seed}` : `Só ${g.name} pode ver: toque`;
+  $('frontHint').textContent = tv ? (jm==='mimica' ? `A palavra está no celular. Sem falar nada! Código ${S.seed}` : `A palavra da carta ${S.wi+1} está lá. Código ${S.seed}`) : (draw ? `Só ${g.name} pode ver: toque e depois desenhe aqui` : `Só ${g.name} pode ver: toque`);
   setReveal(S.revealed);
   drawTimer(); renderScore(); renderHist(); drawQR();
   $('soundBtn').innerHTML = S.sound?I.on:I.off; $('soundBtn').setAttribute('aria-label', S.sound?'Som ligado':'Som desligado');
@@ -744,10 +801,13 @@ function giveClue(c){
 $('guessForm').onsubmit = e => {
   e.preventDefault(); const g=$('guess').value.trim();
   if (!g) return toast('Escreva o chute primeiro.','warn');
+  if (!canJudge()) return toast('Espere o tempo acabar: só então vem o chute.','warn');
   norm(g)===norm(word()) ? hit(g) : miss(g,'erro');
 };
-$('rightBtn').onclick = () => hit('');
-$('wrongBtn').onclick = () => miss('', 'erro');
+const canJudge = () => !special() || S.phase==='chute';
+$('rightBtn').onclick = () => canJudge() ? hit('') : toast('Espere o tempo acabar: só então vem o chute.','warn');
+$('wrongBtn').onclick = () => canJudge() ? miss('', 'erro') : toast('Espere o tempo acabar: só então vem o chute.','warn');
+$('doneBtn').onclick = () => timeUp();
 $('skipBtn').onclick = skip;
 $('swapBtn').onclick = swap;
 $('undoBtn').onclick = undo;
@@ -825,7 +885,7 @@ function mqConnect(room, who, onMsg, onState){
 }
 function tvState(){
   if (S.screen!=='game' || !S.teams.length) return {t:'fim', n:Date.now()};
-  return {t:'estado', code:S.seed, card:S.wi+1, val:S.firstTry?2:1, timer:!!tick, n:Date.now()};
+  return {t:'estado', code:S.seed, card:S.wi+1, val:S.firstTry?2:1, timer:!!tick, mode:jeito(), phase:S.phase||'', n:Date.now()};
 }
 function tvBroadcast(){ if (tvCli) tvCli.pub('/estado', tvState(), true); tvLinkStatus(); }
 function tvLinkStatus(){
@@ -848,6 +908,10 @@ function tvAction(d){
   if (d.a==='oi' || S.screen!=='game') return tvBroadcast();
   if (d.a==='desfazer'){ undo(); return tvBroadcast(); }
   if (d.card!==S.wi+1) return tvBroadcast();          // toque antigo, de outra carta: ignora
+  if (d.a==='risco'){ if(Array.isArray(d.p)) addStroke(d.k, d.p, true); return; }
+  if (d.a==='limpar'){ strokes=[]; drawBoard(); return; }
+  if (d.a==='pronto'){ timeUp(); return; }
+  if ((d.a==='ok'||d.a==='erro'||d.a==='chute') && !canJudge()) return tvBroadcast();
   if (d.a==='ok') hit(''); else if (d.a==='erro') miss('','erro'); else if (d.a==='pular') skip(); else if (d.a==='trocar') swap();
   else if (d.a==='tempo'){ tick?stop():start(); beep('tap'); }
   else if (d.a==='dica' && typeof d.txt==='string' && d.txt.trim()) giveClue(d.txt.trim().slice(0,40));
@@ -881,13 +945,56 @@ function phUI(){
   $('pHelp').textContent = S.pRoom ? 'Este celular está ligado ao telão: a carta muda sozinha. Toque no cartão para ver a palavra.' : 'Digite o código e o número da carta que aparecem no telão. A palavra fica só aqui.';
   if (!S.pRoom) return;
   const on=!!(phOn && phLast), live=on && phLast.t==='estado';
-  $('pLiveState').textContent = !on ? phMsg : live ? `Carta ${phLast.card} no telão. Vale ${phLast.val} ponto${phLast.val>1?'s':''}.` : 'A partida foi encerrada no telão.';
+  $('pLiveState').textContent = !on ? phMsg : live ? `Carta ${phLast.card}: ${JNOME[phLast.mode]||'Dica falada'}. Vale ${phLast.val} ponto${phLast.val>1?'s':''}.${phLast.phase==='chute'?' Hora do chute: só uma palavra!':phLast.phase==='vai'?' Ninguém chuta até o tempo acabar.':''}` : 'A partida foi encerrada no telão.';
   $('pLiveState').classList.toggle('on', live);
   ['pOk','pErr','pTime','pSwap','pSkip','pClue','pGuess'].forEach(id=>$(id).disabled=!live);
+  const sp = live && phLast.mode && phLast.mode!=='dica', gate = sp && phLast.phase!=='chute';
+  ['pOk','pErr','pGuess'].forEach(id=>{ if(gate) $(id).disabled=true; });
+  $('pDone').classList.toggle('hidden', !gate); $('pDone').textContent = phLast&&phLast.phase==='pre' ? 'Pular o tempo: hora do chute' : 'Terminei: hora do chute';
+  $('pPadBox').classList.toggle('hidden', !(live && phLast.mode==='desenho'));
+  $('pClueForm').classList.toggle('hidden', sp);
+  if (live && phLast.mode==='desenho' && phLast.card!==padCard){ padCard=phLast.card; padClear(false); }
   document.querySelectorAll('#pClueForm button,#pGuessForm button').forEach(b=>b.disabled=!live);
   $('pUndo').disabled=!on;
   $('pTime').textContent = live && phLast.timer ? 'Pausar' : 'Tempo';
 }
+/* ---------- desenho: celular desenha, telão mostra ao vivo ---------- */
+let strokes=[], padCard=0;
+function addStroke(k, pts, remote){
+  let st=strokes.find(x=>x.k===k); if(!st){ st={k,pts:[]}; strokes.push(st); }
+  st.pts.push(...pts.slice(0,400).filter(q=>Array.isArray(q)&&q.length===2).map(([x,y])=>[Math.max(0,Math.min(1000,+x||0)),Math.max(0,Math.min(750,+y||0))]));
+  if (remote && S.phase==='pre') start();          // o primeiro risco já liga o tempo
+  drawBoard();
+}
+function paint(cv, list){
+  const r=cv.getBoundingClientRect(); if(!r.width) return;
+  const dpr=window.devicePixelRatio||1; if(cv.width!==Math.round(r.width*dpr)){ cv.width=Math.round(r.width*dpr); cv.height=Math.round(r.height*dpr); }
+  const x=cv.getContext('2d'); if(!x) return; x.setTransform(1,0,0,1,0,0); x.clearRect(0,0,cv.width,cv.height);
+  const sc=Math.min(cv.width/1000, cv.height/750), ox=(cv.width-1000*sc)/2, oy=(cv.height-750*sc)/2;
+  x.lineCap='round'; x.lineJoin='round'; x.strokeStyle='#1b1340'; x.lineWidth=Math.max(3,9*sc);
+  list.forEach(st=>{ if(!st.pts.length) return; x.beginPath(); st.pts.forEach(([a,b],i)=>i?x.lineTo(ox+a*sc,oy+b*sc):x.moveTo(ox+a*sc,oy+b*sc)); if(st.pts.length===1) x.lineTo(ox+st.pts[0][0]*sc+.1,oy+st.pts[0][1]*sc); x.stroke(); });
+}
+function drawBoard(){ const cv=$('tvBoard'); if(cv && !cv.classList.contains('hidden')) paint(cv, strokes); }
+addEventListener('resize', ()=>{ drawBoard(); padDraw(); });
+// quadro que recebe o dedo ou o mouse: no celular manda para o telão; no notebook desenha direto
+function makePad(cv, onStart, onPts){
+  let down=false, k='', buf=[];
+  const pt=e=>{ const r=cv.getBoundingClientRect(), sc=Math.min(r.width/1000,r.height/750), ox=(r.width-1000*sc)/2, oy=(r.height-750*sc)/2; return [Math.round((e.clientX-r.left-ox)/sc), Math.round((e.clientY-r.top-oy)/sc)]; };
+  cv.addEventListener('pointerdown',e=>{ e.preventDefault(); e.stopPropagation(); if(!onStart()) return; down=true; k=newRoom(); buf=[pt(e)]; try{cv.setPointerCapture(e.pointerId);}catch(_){} onPts(k,buf.slice(),true); });
+  cv.addEventListener('pointermove',e=>{ if(!down) return; e.preventDefault(); buf.push(pt(e)); if(buf.length>=6){ onPts(k,buf.slice(),false); buf=[buf[buf.length-1]]; } });
+  const up=e=>{ if(!down) return; down=false; if(buf.length>1) onPts(k,buf.slice(),false); buf=[]; };
+  cv.addEventListener('pointerup',up); cv.addEventListener('pointercancel',up); cv.addEventListener('pointerleave',up);
+  cv.addEventListener('click',e=>{ e.preventDefault(); e.stopPropagation(); });
+}
+let padStrokes=[];
+function padDraw(){ const cv=$('pPad'); if(cv && !$('pPadBox').classList.contains('hidden')) paint(cv, padStrokes); }
+function padClear(send){ padStrokes=[]; padDraw(); if(send) phSend('limpar'); }
+makePad($('pPad'), ()=>{ if(!phLast||phLast.t!=='estado'||phLast.phase==='chute'){ toast(phLast&&phLast.phase==='chute'?'O tempo acabou: agora é a hora do chute.':'O celular ainda não está ligado ao telão.','warn'); return false; } return true; },
+  (k,pts,first)=>{ let st=padStrokes.find(x=>x.k===k); if(!st){ st={k,pts:[]}; padStrokes.push(st); } st.pts.push(...(first?pts:pts.slice(1))); padDraw(); if(phCli&&phOn&&phLast) phCli.pub('/cmd',{a:'risco',card:phLast.card,k,p:pts}); });
+makePad($('tvBoard'), ()=>{ if(S.revealed) return false; if(S.phase==='chute'){ toast('O tempo acabou: agora é a hora do chute.','warn'); return false; } if(S.phase==='pre') start(); return true; },
+  (k,pts,first)=>addStroke(k, first?pts:pts.slice(1), false));
+$('pClear').onclick=()=>padClear(true);
+$('pDone').onclick=()=>phSend('pronto');
 $('pOk').onclick=()=>phSend('ok');
 $('pErr').onclick=()=>phSend('erro');
 $('pTime').onclick=()=>phSend('tempo');
@@ -904,7 +1011,7 @@ function renderPhone(){
   $('pCode').value=S.pCode||''; $('pCard').value=S.pCard||1;
   const code=+S.pCode, ok=/^\d{4}$/.test(S.pCode||'');
   $('pSecret').textContent = ok ? wordAt(code, S.pCard||1) : '';
-  $('pLabel').textContent = ok ? `Carta ${S.pCard} é` : 'Digite o código primeiro';
+  $('pLabel').textContent = ok ? `Carta ${S.pCard} · ${JNOME[modeAt(code,S.pCard||1)]}` : 'Digite o código primeiro';
   $('pWordCard').classList.remove('on'); $('pWordCard').setAttribute('aria-pressed','false');
   phUI();
 }
