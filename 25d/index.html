@@ -711,14 +711,14 @@ $('copyBtn').onclick = async () => {
 };
 
 /* ================= QR CODE ================= */
-function phoneUrl(){ return location.origin+location.pathname+'?codigo='+S.seed; }
+function phoneUrl(){ const base=/github\.io$/.test(location.hostname)?location.origin+location.pathname:'https://bavkiq-hugby8-cittet.github.io/qualeapalavra2/25d/'; return base+'?codigo='+S.seed; }
 function drawQR(){
   const card=$('qrCard'); card.classList.toggle('hidden', S.where!=='tv');
   if (S.where!=='tv') return;
   $('qrCode').textContent=S.seed;
   if (S._qrSeed===S.seed && $('qr').firstChild) return;
   $('qr').innerHTML='';
-  if (typeof QRCode!=='function' || !/^https?:$/.test(location.protocol)) { $('qr').style.display='none'; return; }
+  if (typeof QRCode!=='function') { $('qr').style.display='none'; return; }
   $('qr').style.display='';
   try{ new QRCode($('qr'),{text:phoneUrl(),width:256,height:256,colorDark:'#1b1340',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M}); S._qrSeed=S.seed; }catch(e){ $('qr').style.display='none'; }
 }
