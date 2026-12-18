@@ -278,6 +278,7 @@ details#typeBox[open]{display:grid;gap:12px}
         <div><span class="label">Tempo de cada vez</span><div class="seg" id="segTime" role="group" aria-label="Tempo de cada vez"></div></div>
         <div><span class="label">Fim da partida</span><div class="seg" id="segGoal" role="group" aria-label="Fim da partida"></div></div>
         <div><span class="label">Onde vocês jogam</span><div class="seg" id="segWhere" role="group" aria-label="Onde vocês jogam"></div><p class="hint" id="whereHint" style="margin-top:8px"></p></div>
+        <div><span class="label">Jeitos de passar a palavra</span><div class="seg" id="segJeito" role="group" aria-label="Jeitos de passar a palavra"></div><p class="hint" id="jeitoHint" style="margin-top:8px"></p></div>
         <div><span class="label">Como formar as duplas</span><div class="seg" id="segMode" role="group" aria-label="Como formar as duplas"></div></div>
         <div class="start">
           <button class="btn big mint" id="startBtn">Começar o jogo</button>
@@ -400,7 +401,7 @@ details#typeBox[open]{display:grid;gap:12px}
     <ol>
       <li>Os jogadores formam duplas. Em cada vez, um da dupla dá a dica e o outro adivinha.</li>
       <li>No telão: quem dá a dica abre este jogo no celular, toca em "Vou dar a dica", digita o código e a carta que aparecem na TV e vê a palavra só ali. Num aparelho só: toque no cartão rosa para ver e esconda depois.</li>
-      <li>Cada carta vem com um jeito: <b>dica falada</b>, <b>mímica</b> ou <b>desenho</b>. No desenho, quem dá a dica desenha no celular e o telão mostra ao vivo.</li>
+      <li>Na configuração vocês escolhem os jeitos. Com mímica ou desenho ligados, cada carta vem com um jeito: <b>dica falada</b>, <b>mímica</b> ou <b>desenho</b>. No desenho, quem dá a dica desenha no celular e o telão mostra ao vivo.</li>
       <li>Na mímica e no desenho, ninguém chuta enquanto o tempo corre. Quando o tempo acaba (ou quem dá a dica aperta Terminei), quem adivinha diz <b>uma palavra só</b>: é o chute dele.</li>
       <li>Acertou de primeira: <b>2 pontos</b>. Se a primeira dupla errar ou o tempo acabar, a palavra passa para a próxima dupla, valendo <b>1 ponto</b>.</li>
       <li>Se nenhuma dupla acertar, a palavra é revelada e vem outra.</li>
@@ -482,13 +483,16 @@ const JEITOS = {};
  .split('|')).forEach(g=>{ const [k,l]=g.split(':'); l.split(' ').filter(Boolean).forEach(w=>JEITOS[w]=k); });
 const JNOME={dica:'Dica falada', mimica:'Mímica', desenho:'Desenho'};
 function hash32(str){ let h=2166136261; for(const c of str){ h^=c.codePointAt(0); h=Math.imul(h,16777619); } return h>>>0; }
-function modeFor(seed, w){
-  const ok=JEITOS[w]||'', r=hash32(seed+'|'+w)%100;
+function modeFor(seed, w, en){
+  en = en || S.jeitos || 'dica';
+  let ok=JEITOS[w]||'';
+  if (en==='dica') ok=''; else if (en==='dm') ok=ok.replace('D',''); else if (en==='dd') ok=ok.replace('M','');
+  const r=hash32(seed+'|'+w)%100;
   if (!ok || r<35) return 'dica';                     // 35% fica na dica falada, mesmo quando dá para desenhar ou fazer mímica
   if (ok==='D') return 'desenho'; if (ok==='M') return 'mimica';
   return r%2 ? 'desenho' : 'mimica';
 }
-const modeAt = (seed, card) => modeFor(seed, wordAt(seed, card));
+const modeAt = (seed, card, en) => modeFor(seed, wordAt(seed, card), en);
 
 /* ================= ÍCONES ================= */
 const I = {
@@ -561,7 +565,7 @@ const duoName = t => t[0].name+' e '+t[1].name;
 function seg(id, opts, key){
   const el=$(id);
   el.innerHTML = opts.map(([v,l])=>`<button type="button" data-v="${v}" aria-pressed="${S[key]==v}">${l}</button>`).join('');
-  el.onclick = e => { const b=e.target.closest('button'); if(!b) return; S[key]= isNaN(b.dataset.v)?b.dataset.v:+b.dataset.v; beep('tap'); key==='where'?renderSetup():seg(id,opts,key); save(); };
+  el.onclick = e => { const b=e.target.closest('button'); if(!b) return; S[key]= isNaN(b.dataset.v)?b.dataset.v:+b.dataset.v; beep('tap'); (key==='where'||key==='jeitos')?renderSetup():seg(id,opts,key); save(); };
 }
 function renderSetup(){
   const ul=$('players'), n=S.players.length;
@@ -576,6 +580,9 @@ function renderSetup(){
   seg('segWhere',[['tv','Telão + celular'],['one','Um aparelho só']],'where');
   $('whereHint').textContent = S.where==='tv' ? 'O telão mostra vez, tempo e placar. Quem dá a dica vê a palavra no próprio celular, com o código do jogo.' : 'O aparelho passa de mão em mão. Quem dá a dica toca no cartão para ver a palavra.';
   seg('segMode',[['aleatorio','Sortear'],['ordem','Na ordem da lista']],'mode');
+  if(!S.jeitos) S.jeitos='dica';
+  seg('segJeito',[['dica','Só dica'],['dm','+ Mímica'],['dd','+ Desenho'],['tudo','Tudo']],'jeitos');
+  $('jeitoHint').textContent = {dica:'Como sempre: quem dá a dica fala.',dm:'Algumas cartas vêm para fazer mímica, sem falar.',dd:'Algumas cartas vêm para desenhar no celular, e o desenho aparece no telão.',tudo:'Cada carta vem com dica, mímica ou desenho.'}[S.jeitos];
 }
 $('players').onclick = e => { const cb=e.target.closest('button[data-cam]'); if(cb) return openCam(+cb.dataset.cam); const b=e.target.closest('button[data-i]'); if(!b) return; S.players.splice(+b.dataset.i,1); persistPlayers(); renderSetup(); save(); };
 function persistPlayers(){ store.set('qp.players', S.players); }
@@ -739,7 +746,9 @@ function renderGame(){
   $('wordCard').classList.toggle('draw', draw); $('tvBoard').classList.toggle('hidden', !draw);
   const co=$('callout'), quiet = jm!=='dica' && S.phase==='vai', now = jm!=='dica' && S.phase==='chute';
   co.classList.toggle('hidden', !(quiet||now)); co.classList.toggle('now', now);
-  co.textContent = now ? `${a.name}: diga UMA palavra!` : quiet ? 'Silêncio! Só chuta quando o tempo acabar' : '';
+  const prep = draw && S.phase==='pre';
+  if (prep){ co.classList.remove('hidden'); }
+  co.textContent = now ? `${a.name}: diga UMA palavra!` : quiet ? 'Silêncio! Só chuta quando o tempo acabar' : prep ? (tv ? `${g.name}, desenhe no celular!` : `${g.name}: veja a palavra e desenhe aqui`) : '';
   $('doneBtn').classList.toggle('hidden', !(jm!=='dica' && S.phase!=='chute'));
   $('doneBtn').textContent = S.phase==='pre' ? 'Pular o tempo: hora do chute' : 'Terminei: hora do chute';
   document.querySelector('.act').classList.toggle('gate', jm!=='dica' && S.phase!=='chute');
@@ -1011,7 +1020,7 @@ function renderPhone(){
   $('pCode').value=S.pCode||''; $('pCard').value=S.pCard||1;
   const code=+S.pCode, ok=/^\d{4}$/.test(S.pCode||'');
   $('pSecret').textContent = ok ? wordAt(code, S.pCard||1) : '';
-  $('pLabel').textContent = ok ? `Carta ${S.pCard} · ${JNOME[modeAt(code,S.pCard||1)]}` : 'Digite o código primeiro';
+  $('pLabel').textContent = ok ? (phLast&&phLast.t==='estado'&&phLast.card===S.pCard&&phLast.mode ? `Carta ${S.pCard} · ${JNOME[phLast.mode]}` : `Carta ${S.pCard} é`) : 'Digite o código primeiro';
   $('pWordCard').classList.remove('on'); $('pWordCard').setAttribute('aria-pressed','false');
   phUI();
 }
