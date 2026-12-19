@@ -1,0 +1,1147 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta name="qp-versao" content="2026-12-19 19:30">
+<title>Qual é a Palavra?</title>
+<meta name="claude:search" content="Jogo de duplas de adivinhar palavras para jogar em grupo num aparelho só. Uma pessoa vê a palavra secreta e dá dicas, a parceira tenta acertar, com cronômetro, placar e pódio no fim. Visual de game show em 2.5D, com peças de letras em relevo, cartas que viram e botões grandes. Parecido com jogos de senha e de mímica falada.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--sky:#2f6bff;--deep:#1a3ccf;--sun:#ffd23f;--sun2:#e0a800;--pink:#ff4d8d;--pink2:#c9205f;--ink:#1b1340;--paper:#fffaf0;--mint:#1fd39a;--mint2:#0f9a6e;--red:#ff5a4e;--red2:#c62d22;--muted:#5d5880;--r:22px}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--sky);color:var(--ink);font:600 16px/1.45 Nunito,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input,select{font:inherit;color:inherit}
+h1,h2,h3{font-family:"Lilita One",Nunito,sans-serif;font-weight:400;margin:0;line-height:1.05;letter-spacing:.01em}
+.hidden{display:none!important}
+
+/* ---------- cenário 2.5D ---------- */
+#scene{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:radial-gradient(120% 80% at 50% 0%,#5b8bff 0%,var(--sky) 45%,var(--deep) 100%)}
+#floor{position:absolute;left:-50%;right:-50%;bottom:-10%;height:70%;transform-origin:50% 0;transform:perspective(500px) rotateX(62deg);background:linear-gradient(transparent 0 0),repeating-linear-gradient(90deg,rgba(255,255,255,.16) 0 2px,transparent 2px 70px),repeating-linear-gradient(0deg,rgba(255,255,255,.16) 0 2px,transparent 2px 70px);-webkit-mask:linear-gradient(transparent,#000 40%);mask:linear-gradient(transparent,#000 40%);animation:roll 6s linear infinite}
+@keyframes roll{to{background-position:0 0,0 0,0 70px}}
+.float{position:absolute;display:grid;place-items:center;font-family:"Lilita One";color:var(--ink);background:var(--sun);border:3px solid var(--ink);border-radius:14px;box-shadow:0 7px 0 var(--ink);animation:bob 7s ease-in-out infinite}
+.float.p{background:var(--pink);color:#fff}.float.w{background:var(--paper)}.float.m{background:var(--mint)}
+@keyframes bob{50%{transform:translateY(-18px) rotate(var(--rr,8deg))}}
+
+/* ---------- base ---------- */
+main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:16px 16px 40px;padding-top:max(16px,env(safe-area-inset-top))}
+.card{background:var(--paper);border:3px solid var(--ink);border-radius:var(--r);box-shadow:0 8px 0 var(--ink),0 22px 40px rgba(10,10,60,.35);padding:18px}
+.label{display:block;font-weight:900;font-size:14px;margin:0 0 8px;color:var(--muted)}
+.btn{--c:var(--sun);--d:var(--sun2);--t:var(--ink);display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 18px;border:3px solid var(--ink);border-radius:16px;background:var(--c);color:var(--t);font-weight:900;font-size:16px;cursor:pointer;box-shadow:0 6px 0 var(--ink);transition:transform .08s,box-shadow .08s;user-select:none;touch-action:manipulation}
+.btn:hover{filter:brightness(1.05)}
+.btn:active{transform:translateY(5px);box-shadow:0 1px 0 var(--ink)}
+.btn:focus-visible,.seg button:focus-visible,input:focus-visible,select:focus-visible,.wordcard:focus-visible{outline:4px solid var(--pink);outline-offset:3px}
+.btn.pink{--c:var(--pink);--t:#fff}.btn.mint{--c:var(--mint)}.btn.red{--c:var(--red);--t:#fff}.btn.white{--c:#fff}.btn.blue{--c:var(--sky);--t:#fff}
+.btn.big{min-height:64px;font-size:22px;font-family:"Lilita One";font-weight:400;letter-spacing:.02em;border-radius:20px}
+.btn.icon{width:48px;padding:0}
+.btn[disabled]{opacity:.5;pointer-events:none}
+.btn svg{width:22px;height:22px;flex:none}
+input[type=text]{width:100%;min-height:52px;padding:10px 14px;border:3px solid var(--ink);border-radius:14px;background:#fff;font-size:17px;font-weight:800;box-shadow:inset 0 4px 0 rgba(27,19,64,.08)}
+input::placeholder{color:#9b97b8;font-weight:700}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.row>input{flex:1 1 180px}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg button{flex:1 1 0;min-height:48px;border:3px solid var(--ink);border-radius:14px;background:#fff;font-weight:900;cursor:pointer;box-shadow:0 4px 0 var(--ink);padding:6px 8px}
+.seg button[aria-pressed=true]{background:var(--sun);transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+
+/* ---------- logo em peças ---------- */
+.logo{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px;perspective:600px}
+.logo .w{display:flex;gap:5px}
+.tile{display:grid;place-items:center;width:var(--s,54px);height:var(--s,54px);font:400 calc(var(--s,54px)*.62)/1 "Lilita One";background:var(--sun);color:var(--ink);border:3px solid var(--ink);border-radius:12px;box-shadow:0 6px 0 var(--sun2),0 6px 0 3px var(--ink),0 16px 18px rgba(0,0,40,.35);transform:rotate(var(--rt,0deg));animation:drop .6s cubic-bezier(.3,1.6,.5,1) both;animation-delay:calc(var(--i)*45ms)}
+.tile.q{background:var(--pink);color:#fff;box-shadow:0 6px 0 var(--pink2),0 6px 0 3px var(--ink),0 16px 18px rgba(0,0,40,.35)}
+@keyframes drop{from{transform:translateY(-60px) rotateX(70deg);opacity:0}}
+.logo.mini{--s:30px;gap:4px 8px;justify-content:flex-start;flex-wrap:nowrap}
+.topbar{flex-wrap:wrap}.topbar .pill:first-of-type{margin-left:auto}
+@media(max-width:980px){.topbar .logo.mini{display:none}}
+.logo.mini .tile{border-width:2px;border-radius:7px;box-shadow:0 3px 0 var(--sun2),0 3px 0 2px var(--ink)}
+.logo.mini .tile.q{box-shadow:0 3px 0 var(--pink2),0 3px 0 2px var(--ink)}
+.logo.mini .w{gap:3px}
+
+/* ---------- configuração ---------- */
+#setup .hero{text-align:center;padding:18px 0 26px}
+#setup .hero p{color:#fff;font-weight:800;font-size:18px;margin:18px auto 0;max-width:34ch;text-shadow:0 2px 0 rgba(0,0,40,.4)}
+.setup-grid{display:grid;gap:22px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:860px){.setup-grid{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}}
+.setup-grid h2{font-size:28px;margin-bottom:14px}
+.photo-pick{position:relative;width:52px;height:52px;flex:none;border:3px dashed var(--ink);border-radius:50%;display:grid;place-items:center;background:#fff;cursor:pointer;overflow:hidden}
+.photo-pick input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.photo-pick img{width:100%;height:100%;object-fit:cover}
+#players .avbtn{border:0;background:none;padding:0;cursor:pointer;position:relative;border-radius:50%}
+#players .avbtn::after{content:'';position:absolute;right:-3px;bottom:-3px;width:18px;height:18px;border-radius:50%;background:var(--sun) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231b1340' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8h3l2-3h6l2 3h3v11H4z'/%3E%3C/svg%3E") center/11px no-repeat;border:2px solid var(--ink)}
+.camcard{text-align:center}
+.camview{position:relative;width:min(70vw,340px);aspect-ratio:1;margin:6px auto 12px;border-radius:50%;overflow:hidden;border:5px solid var(--ink);box-shadow:0 8px 0 var(--ink);background:#222}
+.camview video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+#camCount{position:absolute;inset:0;display:grid;place-items:center;font:400 120px/1 'Lilita One';color:#fff;text-shadow:0 6px 0 var(--ink)}
+.camview.flash::after{content:'';position:absolute;inset:0;background:#fff;animation:flash .45s ease-out forwards}
+@keyframes flash{to{opacity:0}}
+#cam .row{justify-content:center;flex-wrap:wrap}
+.photo-pick svg{width:24px;height:24px}
+#players{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+#players li{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 8px;background:#fff;border:3px solid var(--ink);border-radius:16px;box-shadow:0 4px 0 var(--ink);animation:pop .35s cubic-bezier(.3,1.6,.5,1)}
+#players li span:not(.av){flex:1;font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#players li button{width:36px;height:36px;border:2px solid var(--ink);border-radius:10px;background:var(--red);color:#fff;cursor:pointer;display:grid;place-items:center;flex:none}
+#players li button svg{width:18px;height:18px}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
+.av{width:44px;height:44px;flex:none;border-radius:50%;border:3px solid var(--ink);background:hsl(var(--h,40) 95% 62%);display:grid;place-items:center;font:400 20px/1 "Lilita One";color:var(--ink);overflow:hidden}
+.av img{width:100%;height:100%;object-fit:cover}
+.av.lg{width:78px;height:78px;font-size:34px;box-shadow:0 5px 0 var(--ink)}
+.hint{margin:12px 0 0;font-weight:800;color:var(--muted);font-size:15px}
+.hint.ok{color:var(--mint2)}
+.empty{grid-column:1/-1;padding:22px;text-align:center;border:3px dashed #c9c4e3;border-radius:16px;color:var(--muted)}
+.opts{display:grid;gap:18px}
+.start{margin-top:22px;display:grid;gap:12px}
+
+/* ---------- jogo ---------- */
+.topbar{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+.topbar .logo{flex:1}
+.pill{background:var(--paper);border:3px solid var(--ink);border-radius:999px;padding:6px 14px;font-weight:900;box-shadow:0 4px 0 var(--ink);white-space:nowrap}
+.game-grid{display:grid;gap:22px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.game-grid{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}}
+.col{display:grid;gap:22px;align-content:start}
+
+.turn{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;background:var(--sun)}
+.turn .who{text-align:center}
+.turn .who h2{font-size:clamp(22px,5vw,30px)}
+.turn .role{display:grid;justify-items:center;gap:6px;font-weight:900;text-align:center}
+.turn .role small{font-size:12px;letter-spacing:.02em;background:var(--ink);color:#fff;border-radius:999px;padding:2px 10px}
+.turn .role b{font-size:15px;max-width:9ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.arrow{font-family:"Lilita One";font-size:15px;color:var(--ink);margin-top:4px;line-height:1.2}
+
+.stage{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:center}
+@media(max-width:520px){.stage{grid-template-columns:minmax(0,1fr)}}
+.wordwrap{perspective:900px}
+.wordcard{position:relative;display:block;width:100%;height:170px;border:0;padding:0;background:none;cursor:pointer;transform-style:preserve-3d;transition:transform .55s cubic-bezier(.3,1.3,.5,1)}
+.wordcard.on{transform:rotateY(180deg)}
+.mbadge{position:absolute;top:10px;left:10px;font:400 16px/1 "Lilita One";font-style:normal;background:var(--sun);color:var(--ink);border:3px solid var(--ink);border-radius:999px;padding:6px 12px;box-shadow:0 3px 0 var(--ink);z-index:3}
+.mbadge.m-mimica{background:var(--mint)}.mbadge.m-desenho{background:#fff}.mbadge:empty{display:none}
+.wordcard.draw{height:340px}
+.board{position:absolute;inset:8px;width:calc(100% - 16px);height:calc(100% - 16px);background:#fff;border-radius:14px;touch-action:none;cursor:crosshair;z-index:2}
+.callout{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:4;font:400 26px/1.1 "Lilita One";font-style:normal;background:var(--ink);color:#fff;border-radius:16px;padding:10px 18px;white-space:nowrap;box-shadow:0 5px 0 rgba(0,0,0,.3)}
+.callout.now{background:var(--sun);color:var(--ink);border:3px solid var(--ink);animation:pulse 1s ease-in-out infinite}
+.pturn{margin-top:14px;background:var(--sun);border:3px solid var(--ink);border-radius:18px;padding:12px 14px;text-align:center;box-shadow:0 5px 0 var(--ink)}
+.pturn b{display:block;font:400 30px/1.1 'Lilita One'}.pturn span{font-weight:900;font-size:15px}
+.pcover{margin-top:16px;display:grid;justify-items:center;gap:12px;text-align:center;background:var(--deep);color:#fff;border:3px solid var(--ink);border-radius:20px;padding:22px 16px;box-shadow:0 6px 0 var(--ink)}
+.pcover b{font:400 34px/1.1 'Lilita One';text-shadow:0 3px 0 var(--ink)}.pcover span{font-weight:800}
+.donebtn{width:100%;min-height:58px;font-size:19px;margin-bottom:12px}
+.act.gate .judge{opacity:.45}
+#pPad{display:block;width:100%;aspect-ratio:4/3;background:#fff;border:3px solid var(--ink);border-radius:16px;touch-action:none;box-shadow:0 5px 0 var(--ink)}
+.padrow{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:900}
+.face{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:6px;border:3px solid var(--ink);border-radius:var(--r);backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 8px 0 var(--ink),0 20px 30px rgba(0,0,40,.35);padding:12px}
+.face.front{background:repeating-linear-gradient(45deg,var(--pink) 0 18px,#ff6aa0 18px 36px);color:#fff}
+.face.front b{font:400 64px/1 "Lilita One";text-shadow:0 5px 0 var(--pink2),0 5px 0 var(--ink)}
+.face.front span{font-weight:900;background:var(--ink);border-radius:999px;padding:4px 14px;font-size:15px}
+.face.back{background:#fff;transform:rotateY(180deg)}
+.face.back small{font-weight:900;color:var(--muted);font-size:13px}
+.face.back strong{font:400 clamp(34px,9vw,54px)/1 "Lilita One";color:var(--ink);text-transform:uppercase;word-break:break-word;text-align:center}
+
+.timer{--p:1;width:150px;height:150px;border-radius:50%;margin:0 auto;display:grid;place-items:center;background:conic-gradient(var(--tc,var(--mint)) calc(var(--p)*360deg),#e9e5ff 0);border:3px solid var(--ink);box-shadow:0 8px 0 var(--ink),0 20px 30px rgba(0,0,40,.35);position:relative}
+.timer.warn{--tc:var(--red)}
+.timer.warn b{animation:pulse .6s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.12)}}
+.timer .in{width:108px;height:108px;border-radius:50%;background:var(--paper);border:3px solid var(--ink);display:grid;place-items:center;align-content:center}
+.timer b{font:400 46px/1 "Lilita One"}
+.timer small{font-weight:900;font-size:12px;color:var(--muted)}
+.tctl{display:flex;gap:10px;justify-content:center;margin-top:16px}
+
+.act{display:grid;gap:14px}
+.act .row .btn{flex:none}
+.judge{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.judge .btn{min-height:58px;font-size:19px}
+.or{display:flex;align-items:center;gap:10px;color:var(--muted);font-weight:900;font-size:13px}
+.or:before,.or:after{content:"";flex:1;height:3px;background:#e3def7;border-radius:3px}
+.tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.tools .btn{padding:8px;font-size:15px}
+
+#score h2,#hist h2{font-size:24px;margin-bottom:12px}
+.team{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;padding:10px;border:3px solid var(--ink);border-radius:16px;background:#fff;margin-bottom:10px;position:relative;transition:transform .25s}
+.team.now{background:#fff6cf;transform:translateX(6px);box-shadow:-6px 0 0 var(--pink)}
+.team .duo{display:flex}
+.team .duo .av{width:38px;height:38px;font-size:16px}
+.team .duo .av+.av{margin-left:-12px}
+.team .nm{font-weight:900;font-size:15px;line-height:1.2;overflow:hidden;text-overflow:ellipsis}
+.team .bar{height:10px;border-radius:6px;background:#ece8ff;margin-top:6px;overflow:hidden;border:2px solid var(--ink)}
+.team .bar i{display:block;height:100%;background:var(--pink);transition:width .5s cubic-bezier(.3,1.4,.5,1)}
+.team .pts{font:400 30px/1 "Lilita One";min-width:2ch;text-align:right}
+.crown{position:absolute;top:-14px;left:-8px;width:30px;height:30px;transform:rotate(-18deg)}
+#histList{list-style:none;margin:0;padding:0;display:grid;gap:8px;max-height:300px;overflow:auto}
+#histList li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 10px;border:2px solid var(--ink);border-radius:12px;background:#fff;font-size:15px}
+#histList li i{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;border:2px solid var(--ink);font-style:normal;font-weight:900;font-size:13px}
+#histList li .peek{border:0;background:none;font-weight:900;color:var(--sky);cursor:pointer;min-height:36px;padding:0 4px;text-decoration:underline}
+.team2{position:relative;border:3px solid var(--ink);border-radius:16px;background:#fff;margin-bottom:12px;padding:8px 12px 10px;transition:transform .25s}
+.team2.now{background:#fff6cf;transform:translateX(6px);box-shadow:-6px 0 0 var(--pink)}
+.team2 .top{display:flex;align-items:center;gap:8px;font-weight:900}
+.team2 .tn{font:400 18px/1 "Lilita One"}
+.team2 .tag{font-size:12px;background:var(--pink);color:#fff;border-radius:999px;padding:2px 9px;border:2px solid var(--ink)}
+.team2 .pts{margin-left:auto;font:400 30px/1 "Lilita One"}
+.team2 .split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin-top:6px;border-top:2px dashed #cfc6ff}
+.team2 .side{display:flex;align-items:center;gap:8px;padding:8px 6px 2px}
+.team2 .side+.side{border-left:2px dashed #cfc6ff;padding-left:12px}
+.team2 .side .av{width:36px;height:36px;font-size:16px}
+.team2 .side small{display:block;font-size:11px;font-weight:900;letter-spacing:.03em;text-transform:uppercase;color:var(--muted)}
+.team2 .side.g small{color:var(--pink2)}.team2 .side.a small{color:var(--deep)}
+.team2 .side b{display:block;font-size:16px;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.team2 .bar{height:8px;border-radius:6px;background:#ece8ff;margin-top:8px;overflow:hidden;border:2px solid var(--ink)}
+.team2 .bar i{display:block;height:100%;background:var(--pink);transition:width .5s cubic-bezier(.3,1.4,.5,1)}
+#histList .hw{display:inline-block;background:var(--ink);color:#fff;border-radius:8px;padding:0 8px;font-weight:900;letter-spacing:.02em}
+#histList .hp{font:400 20px/1 "Lilita One";color:var(--mint2)}
+#histList .hs{color:var(--muted);font-size:.92em}
+.k-DICA i{background:var(--sun)}.k-ACERTO i{background:var(--mint)}.k-ERRO i{background:var(--red);color:#fff}.k-PULOU i,.k-TEMPO i{background:#ffb15e}.k-TROCOU i{background:#c9b6ff}.k-NINGUEM i{background:#ddd}
+.muted{color:var(--muted)}
+
+/* ---------- final ---------- */
+#end{text-align:center}
+#end h1{font-size:clamp(36px,8vw,58px);color:#fff;text-shadow:0 5px 0 var(--ink);margin:10px 0 6px}
+#end .sub{color:#fff;font-weight:900;font-size:20px;margin:0 0 26px;text-shadow:0 2px 0 rgba(0,0,40,.4)}
+.podium{display:flex;justify-content:center;align-items:flex-end;gap:10px;perspective:800px;margin:10px auto 26px;max-width:620px}
+.step{flex:1;display:grid;justify-items:center;align-content:end;gap:8px;position:relative;min-width:0}
+.step .who{display:grid;justify-items:center;gap:6px;animation:pop .55s cubic-bezier(.3,1.7,.5,1) both;animation-delay:var(--d,0s)}
+.step .pp{font:400 20px/1 'Lilita One';color:#fff;text-shadow:0 2px 0 var(--ink)}
+.step .tie{background:var(--pink);color:#fff;font-weight:900;font-size:12px;padding:3px 9px;border-radius:99px;border:2px solid var(--ink);text-transform:uppercase;letter-spacing:.04em}
+.step.s1::before{content:'';position:absolute;left:50%;top:-30px;width:340px;height:340px;margin-left:-170px;z-index:-1;border-radius:50%;background:repeating-conic-gradient(rgba(255,255,255,.28) 0 10deg,transparent 10deg 20deg);-webkit-mask:radial-gradient(circle,#000 30%,transparent 70%);mask:radial-gradient(circle,#000 30%,transparent 70%);animation:spin 14s linear infinite,pop .6s both;animation-delay:0s,var(--d,0s)}
+@keyframes spin{to{transform:rotate(1turn)}}
+.step.s1 .who .duo{animation:bob 1.6s ease-in-out infinite;--rr:0deg}
+.ranklist{display:grid;gap:8px}
+.ranklist .place{font:400 22px/1 'Lilita One';min-width:44px;text-align:center}
+.step .blk{width:100%;border:3px solid var(--ink);border-radius:14px 14px 6px 6px;display:grid;place-items:center;font:400 44px/1 "Lilita One";color:var(--ink);box-shadow:0 10px 0 var(--ink);transform:rotateX(12deg);transform-origin:bottom;animation:rise .8s cubic-bezier(.3,1.4,.5,1) both}
+.step.s1 .blk{height:150px;background:var(--sun);animation-delay:1.7s}.step.s2 .blk{height:110px;background:#fff;animation-delay:.9s}.step.s3 .blk{height:80px;background:#ffb15e;animation-delay:.2s}
+.step .blk span{display:block}.step .blk small{display:block;font:900 15px/1 Nunito;margin-top:6px}
+@keyframes rise{from{transform:rotateX(12deg) scaleY(0)}}
+.step .duo{display:flex}.step .duo .av+.av{margin-left:-14px}
+.step .nm{font-weight:900;color:#fff;text-shadow:0 2px 0 var(--ink);font-size:15px;line-height:1.2}
+.final{max-width:620px;margin:0 auto;text-align:left}
+.endbtns{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:24px}
+
+/* ---------- modal e aviso ---------- */
+.modal{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:16px;background:rgba(15,10,50,.6)}
+.modal .card{max-width:520px;width:100%;max-height:88vh;overflow:auto;animation:pop .3s cubic-bezier(.3,1.6,.5,1)}
+.modal h2{font-size:30px;margin-bottom:12px}
+.modal ol{padding-left:22px;margin:0 0 18px;display:grid;gap:8px}
+.modal .row{justify-content:flex-end}
+#toast{position:fixed;left:50%;top:max(14px,env(safe-area-inset-top));z-index:40;transform:translate(-50%,-140%);transition:transform .35s cubic-bezier(.3,1.5,.5,1);background:var(--ink);color:#fff;font-weight:900;padding:12px 18px;border-radius:16px;border:3px solid #fff;box-shadow:0 6px 0 rgba(0,0,0,.3);max-width:min(92vw,520px);text-align:center}
+#toast.show{transform:translate(-50%,0)}
+#toast.ok{background:var(--mint2)}#toast.bad{background:var(--red2)}#toast.warn{background:#b8590b}
+#burst{position:fixed;inset:0;z-index:35;display:grid;place-items:center;pointer-events:none}
+#burst .b{display:grid;justify-items:center;gap:12px;animation:burst 1.6s cubic-bezier(.3,1.4,.5,1) forwards}
+#burst .b .duo{display:flex;gap:10px}
+#burst .b .av{width:110px;height:110px;font-size:46px;box-shadow:0 8px 0 var(--ink)}
+#burst .b strong{font:400 54px/1 "Lilita One";color:var(--sun);text-shadow:0 5px 0 var(--ink)}
+@keyframes burst{0%{transform:scale(.2);opacity:0}25%{transform:scale(1.08);opacity:1}75%{transform:scale(1);opacity:1}100%{transform:scale(1.3);opacity:0}}
+.shake{animation:shake .45s}
+@keyframes shake{20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}
+
+.lstate{margin-top:8px!important;font-weight:900;font-size:14px;color:var(--ink);opacity:.75}.lstate.on{opacity:1;color:#0b7a55}
+.qrlink{display:inline-block;margin-top:6px;font-weight:900;font-size:13px;color:var(--ink)}
+.plive{margin-top:18px;display:grid;gap:12px}.plive .lstate{text-align:center;margin:0!important;font-size:16px}.plive .judge .btn{min-height:84px;font-size:26px}
+.qrcard{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center;background:var(--sun)}
+.qrcard h2{font-size:24px;margin-bottom:6px}.qrcard p{margin:0;font-weight:800;font-size:15px}
+.qrcard b{font:400 22px/1 "Lilita One";letter-spacing:.08em;background:#fff;border:2px solid var(--ink);border-radius:8px;padding:2px 8px;display:inline-block}
+#qr{background:#fff;padding:8px;border:3px solid var(--ink);border-radius:14px;box-shadow:0 5px 0 var(--ink);line-height:0}
+#qr img,#qr canvas{display:block;width:var(--qs,130px);height:var(--qs,130px)}
+@media(min-width:1200px) and (min-aspect-ratio:4/3){.face.front.tv b{font-size:58px}.face.front.tv .ph{width:78px;height:78px}#qr{--qs:190px}.qrcard h2{font-size:32px}.qrcard p{font-size:19px}.qrcard b{font-size:30px}}
+details#typeBox summary{cursor:pointer;font-weight:900;color:var(--muted);min-height:44px;display:flex;align-items:center;gap:8px}
+details#typeBox[open]{display:grid;gap:12px}
+.phone h2{font-size:30px}
+.pgrid{display:grid;gap:16px;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}
+.stepper{flex-wrap:nowrap}.stepper input{text-align:center;font-size:22px}
+#pCode{font-size:24px;letter-spacing:.2em;text-align:center}
+#phone .card{max-width:560px;margin:0 auto}
+#phone .wordcard{height:220px}
+.face.front.tv{background:repeating-linear-gradient(45deg,var(--deep) 0 18px,#2a52e0 18px 36px)}
+.face.front.tv b{font-size:40px;text-shadow:0 4px 0 var(--ink);text-align:center;line-height:1.05;padding:0 10px}
+.face.front.tv .ph{display:block;width:54px;height:54px;margin:0 auto 8px;color:var(--sun);filter:drop-shadow(0 4px 0 var(--ink));animation:ring 1.6s ease-in-out infinite;transform-origin:50% 80%}
+@keyframes ring{0%,55%,100%{transform:rotate(0)}8%,24%{transform:rotate(-16deg)}16%,32%{transform:rotate(16deg)}40%{transform:rotate(-6deg)}}
+.face.front.tv.nudge{animation:pop .5s cubic-bezier(.3,1.7,.5,1)}
+@media(prefers-reduced-motion:reduce){.face.front.tv .ph{animation:none}}
+#pClueForm,#pGuessForm{flex-wrap:nowrap}#pClueForm input,#pGuessForm input{flex:1;min-width:0}
+/* telão: tela grande vista de longe */
+@media(min-width:1200px) and (min-aspect-ratio:4/3){
+  main{max-width:1600px}
+  .game-grid{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
+  .turn .who h2{font-size:44px}.turn .role b{font-size:22px}.turn .role small{font-size:16px}
+  .av.lg{width:110px;height:110px;font-size:48px}
+  .wordcard{height:240px}.wordcard.draw{height:420px}.mbadge{font-size:22px}.callout{font-size:38px}.face.front b{font-size:90px}.face.front span{font-size:20px}.face.back strong{font-size:72px}
+  .timer{width:240px;height:240px}.timer .in{width:176px;height:176px}.timer b{font-size:80px}.timer small{font-size:16px}
+  #score h2,#hist h2{font-size:34px}.team .nm{font-size:22px}.team .pts{font-size:48px}.team .duo .av{width:54px;height:54px;font-size:22px}.team .bar{height:14px}
+  .pill{font-size:20px;padding:8px 18px}.judge .btn{min-height:72px;font-size:26px}
+  #histList li{font-size:18px}.team2 .tn{font-size:26px}.team2 .pts{font-size:48px}.team2 .side .av{width:54px;height:54px;font-size:22px}.team2 .side b{font-size:22px}.team2 .side small{font-size:14px}.team2 .tag{font-size:15px}.team2 .bar{height:12px}
+}
+@media(max-width:600px){.pgrid{grid-template-columns:1fr}main{padding:12px 12px 32px}.card{padding:14px}.timer{width:130px;height:130px}.timer .in{width:92px;height:92px}.timer b{font-size:40px}.stage{gap:22px}.btn.big{font-size:20px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="scene" aria-hidden="true"><div id="floor"></div></div>
+
+<main>
+  <!-- ===== CONFIGURAÇÃO ===== -->
+  <section id="setup">
+    <div class="hero">
+      <div class="logo" id="logoBig" aria-label="Qual é a Palavra?"></div>
+      <p>Uma pessoa vê a palavra e dá dicas. A dupla dela tenta acertar antes do tempo acabar.</p>
+    </div>
+    <div class="setup-grid">
+      <div class="card">
+        <h2>Quem vai jogar?</h2>
+        <form id="addForm" class="row" autocomplete="off">
+          <label class="photo-pick" title="Foto (opcional)">
+            <input type="file" id="photo" accept="image/*" capture="user" aria-label="Foto do jogador (opcional)">
+            <span id="photoPrev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span>
+          </label>
+          <input type="text" id="name" maxlength="18" placeholder="Nome do jogador" aria-label="Nome do jogador" enterkeyhint="done">
+          <button class="btn pink" type="submit" id="addBtn">Adicionar</button>
+        </form>
+        <ul id="players"></ul>
+        <p class="hint" id="count"></p>
+      </div>
+      <div class="card opts">
+        <div><span class="label">Tempo de cada vez</span><div class="seg" id="segTime" role="group" aria-label="Tempo de cada vez"></div></div>
+        <div><span class="label">Fim da partida</span><div class="seg" id="segGoal" role="group" aria-label="Fim da partida"></div></div>
+        <div><span class="label">Onde vocês jogam</span><div class="seg" id="segWhere" role="group" aria-label="Onde vocês jogam"></div><p class="hint" id="whereHint" style="margin-top:8px"></p></div>
+        <div><span class="label">Jeitos de passar a palavra</span><div class="seg" id="segJeito" role="group" aria-label="Jeitos de passar a palavra"></div><p class="hint" id="jeitoHint" style="margin-top:8px"></p></div>
+        <div><span class="label">Como formar as duplas</span><div class="seg" id="segMode" role="group" aria-label="Como formar as duplas"></div></div>
+        <div class="start">
+          <button class="btn big mint" id="startBtn">Começar o jogo</button>
+          <button class="btn white" id="rulesBtn" type="button">Como se joga</button>
+          <button class="btn pink" id="phoneBtn" type="button">Vou dar a dica: abrir no celular</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== JOGO ===== -->
+  <section id="game" class="hidden">
+    <div class="topbar">
+      <div class="logo mini" id="logoMini" aria-label="Qual é a Palavra?"></div>
+      <span class="pill" id="codePill">Código 0000</span>
+      <span class="pill" id="wordNo">Carta 1</span>
+      <button class="btn white icon" id="soundBtn" aria-label="Som ligado"></button>
+      <button class="btn white icon" id="rules2Btn" aria-label="Como se joga"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14"/><circle cx="12" cy="18" r=".6" fill="currentColor"/></svg></button>
+      <button class="btn red" id="endBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4h11l-2 4 2 4H5"/></svg>Encerrar</button>
+    </div>
+    <div class="game-grid">
+      <div class="col">
+        <div class="card turn" id="turn"></div>
+        <div class="stage">
+          <div class="wordwrap">
+            <button class="wordcard" id="wordCard" aria-pressed="false" aria-label="Mostrar a palavra secreta">
+              <span class="face front"><i class="mbadge" id="modeBadge"></i><b id="frontBig">?</b><span id="frontHint">Só quem dá a dica: toque para ver</span><canvas id="tvBoard" class="board hidden" aria-label="Desenho"></canvas><em class="callout hidden" id="callout"></em></span>
+              <span class="face back"><small>A palavra é</small><strong id="secret"></strong><small>Toque para esconder</small></span>
+            </button>
+          </div>
+          <div>
+            <div class="timer" id="timer"><div class="in"><b id="timeLeft">60</b><small>segundos</small></div></div>
+            <div class="tctl">
+              <button class="btn mint icon" id="playBtn" aria-label="Começar o tempo"></button>
+              <button class="btn white icon" id="resetBtn" aria-label="Reiniciar o tempo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4"/></svg></button>
+            </div>
+          </div>
+        </div>
+        <div class="card act">
+          <button class="btn blue donebtn hidden" id="doneBtn">Terminei: hora do chute</button>
+          <div class="judge">
+            <button class="btn mint" id="rightBtn">Acertou!</button>
+            <button class="btn red" id="wrongBtn">Errou</button>
+          </div>
+          <div class="tools">
+            <button class="btn white" id="swapBtn">Trocar palavra</button>
+            <button class="btn white" id="skipBtn">Pular</button>
+            <button class="btn white" id="undoBtn">Desfazer</button>
+          </div>
+          <details id="typeBox">
+            <summary>Digitar dica ou chute (opcional)</summary>
+            <form id="clueForm" class="row" autocomplete="off">
+              <input type="text" id="clue" placeholder="Dica, só para o histórico" aria-label="Dica" enterkeyhint="send" maxlength="40">
+              <button class="btn" type="submit">Dar dica</button>
+            </form>
+            <form id="guessForm" class="row" autocomplete="off">
+              <input type="text" id="guess" placeholder="Chute do adivinhador" aria-label="Chute" enterkeyhint="go" maxlength="40">
+              <button class="btn blue" type="submit">Chutar</button>
+            </form>
+          </details>
+        </div>
+      </div>
+      <div class="col">
+        <div class="card qrcard" id="qrCard">
+          <div id="qr" aria-hidden="true"></div>
+          <div><h2>Quem dá a dica</h2><p>Aponte a câmera do celular para o QR code: a palavra aparece lá, com os botões Acertou e Errou. Sem câmera: abra o mesmo link e digite o código <b id="qrCode"></b>.</p><p class="lstate" id="linkState"></p><a class="qrlink" id="qrLink" target="_blank" rel="noopener">Abrir o link do celular</a></div>
+        </div>
+        <div class="card" id="score"><h2>Placar</h2><div id="teams"></div><p class="hint" id="goalHint"></p></div>
+        <div class="card" id="hist"><h2>O que rolou</h2><ul id="histList"></ul></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== CELULAR DE QUEM DÁ A DICA ===== -->
+  <section id="phone" class="hidden">
+    <div class="topbar"><div class="logo mini" id="logoPhone" aria-label="Qual é a Palavra?"></div><button class="btn white" id="phoneBack">Voltar</button></div>
+    <div class="card phone">
+      <h2>Celular de quem dá a dica</h2>
+      <p class="muted" id="pVer" style="margin:2px 0 0;font-size:12px;font-weight:800"></p>
+      <p class="muted" id="pHelp" style="margin:6px 0 16px">Digite o código e o número da carta que aparecem no telão. A palavra fica só aqui.</p>
+      <div class="pgrid">
+        <label><span class="label">Código do jogo</span><input type="text" id="pCode" inputmode="numeric" maxlength="4" placeholder="0000"></label>
+        <div><span class="label">Carta</span><div class="row stepper"><button class="btn white icon" id="pMinus" aria-label="Carta anterior">&minus;</button><input type="text" id="pCard" inputmode="numeric" maxlength="3" value="1" aria-label="Número da carta"><button class="btn white icon" id="pPlus" aria-label="Próxima carta">+</button></div></div>
+      </div>
+      <div class="pturn hidden" id="pTurn"></div>
+      <div class="pcover hidden" id="pCover"><b id="pCoverName"></b><span>Passe o celular para essa pessoa. A palavra fica escondida até ela tocar.</span><button class="btn big pink" type="button" id="pMe">Sou eu, mostrar</button></div>
+      <div class="wordwrap" id="pWrap" style="margin-top:20px">
+        <button class="wordcard" id="pWordCard" aria-pressed="false" aria-label="Mostrar a palavra">
+          <span class="face front"><b>?</b><span>Toque para ver a palavra</span></span>
+          <span class="face back"><small id="pLabel">A palavra é</small><strong id="pSecret"></strong><small>Toque para esconder</small></span>
+        </button>
+      </div>
+      <div class="plive hidden" id="pLive">
+        <p class="lstate" id="pLiveState">Ligando ao telão…</p>
+        <div id="pPadBox" class="hidden"><div class="padrow"><span>Desenhe aqui: aparece no telão</span><button class="btn white" id="pClear" type="button">Limpar</button></div><canvas id="pPad" aria-label="Quadro de desenho"></canvas></div>
+        <button class="btn blue donebtn hidden" id="pDone" type="button">Terminei: hora do chute</button>
+        <div class="judge"><button class="btn mint" id="pOk">Acertou!</button><button class="btn red" id="pErr">Errou</button></div>
+        <div class="tools" style="grid-template-columns:repeat(4,minmax(0,1fr))"><button class="btn white" id="pTime">Tempo</button><button class="btn white" id="pSwap">Trocar</button><button class="btn white" id="pSkip">Pular</button><button class="btn white" id="pUndo">Desfazer</button></div>
+        <form id="pClueForm" class="row" autocomplete="off"><input type="text" id="pClue" placeholder="A dica que você deu (opcional)" aria-label="Dica" enterkeyhint="send" maxlength="40"><button class="btn" type="submit">Dica</button></form>
+        <form id="pGuessForm" class="row" autocomplete="off"><input type="text" id="pGuess" placeholder="O chute do parceiro (opcional)" aria-label="Chute" enterkeyhint="go" maxlength="40"><button class="btn blue" type="submit">Chute</button></form>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== FINAL ===== -->
+  <section id="end" class="hidden">
+    <h1 id="endTitle">Temos campeões!</h1>
+    <p class="sub" id="endSub"></p>
+    <div class="podium" id="podium"></div>
+    <div class="card final"><h2 style="font-size:24px;margin-bottom:12px">Placar final</h2><div id="finalTeams"></div></div>
+    <div class="endbtns">
+      <button class="btn big mint" id="againBtn">Revanche</button>
+      <button class="btn big white" id="newBtn">Novos jogadores</button>
+      <button class="btn big pink" id="copyBtn">Copiar resultado</button>
+    </div>
+  </section>
+</main>
+
+<!-- ===== MODAIS ===== -->
+<div class="modal hidden" id="rules" role="dialog" aria-modal="true" aria-labelledby="rulesT">
+  <div class="card">
+    <h2 id="rulesT">Como se joga</h2>
+    <ol>
+      <li>Os jogadores formam duplas. Em cada vez, um da dupla dá a dica e o outro adivinha.</li>
+      <li>No telão: quem dá a dica abre este jogo no celular, toca em "Vou dar a dica", digita o código e a carta que aparecem na TV e vê a palavra só ali. Num aparelho só: toque no cartão rosa para ver e esconda depois.</li>
+      <li>Na configuração vocês escolhem os jeitos. Com mímica ou desenho ligados, cada carta vem com um jeito: <b>dica falada</b>, <b>mímica</b> ou <b>desenho</b>. No desenho, quem dá a dica desenha no celular e o telão mostra ao vivo.</li>
+      <li>Na mímica e no desenho, ninguém chuta enquanto o tempo corre. Quando o tempo acaba (ou quem dá a dica aperta Terminei), quem adivinha diz <b>uma palavra só</b>: é o chute dele.</li>
+      <li>Acertou de primeira: <b>2 pontos</b>. Se a primeira dupla errar ou o tempo acabar, a palavra passa para a próxima dupla, valendo <b>1 ponto</b>.</li>
+      <li>Se nenhuma dupla acertar, a palavra dá <b>mais uma volta</b> por todas as duplas (vale 1 ponto). Só depois de duas voltas sem acerto ela é revelada e vem outra.</li>
+      <li>No telão, o tempo começa sozinho quando quem dá a dica toca em "Sou eu" no celular. No desenho, ele começa no primeiro risco.</li>
+      <li>Nenhuma palavra se repete na noite: a revanche e um jogo novo continuam do ponto onde o baralho parou.</li>
+      <li>A cada vez da dupla, os dois trocam de papel: quem deu dica passa a adivinhar.</li>
+      <li>Acentos não contam no chute: "pao" vale como "Pão".</li>
+      <li>Vence a dupla com mais pontos, quando alguém chega na meta ou quando vocês encerrarem.</li>
+    </ol>
+    <div class="row"><button class="btn white" id="speakBtn">Ouvir regras</button><button class="btn pink" id="closeRules">Entendi</button></div>
+  </div>
+</div>
+<div class="modal hidden" id="confirm" role="dialog" aria-modal="true" aria-labelledby="confT">
+  <div class="card">
+    <h2 id="confT">Encerrar a partida?</h2>
+    <p>O placar de agora vira o resultado final, e a festa começa.</p>
+    <div class="row"><button class="btn white" id="noEnd">Continuar jogando</button><button class="btn red" id="yesEnd">Encerrar</button></div>
+  </div>
+</div>
+<div class="modal hidden" id="cam" role="dialog" aria-modal="true" aria-labelledby="camT">
+  <div class="card camcard">
+    <h2 id="camT">Foto do jogador</h2>
+    <div class="camview" id="camView"><video id="camVid" autoplay playsinline muted></video><div id="camCount" aria-live="assertive"></div></div>
+    <p class="muted" id="camMsg">Olhe para a câmera do notebook e sorria.</p>
+    <div class="row"><button class="btn white" id="camCancel">Cancelar</button><button class="btn white" id="camFile">Escolher arquivo</button><button class="btn pink" id="camShot">Tirar foto</button></div>
+  </div>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="burst" aria-hidden="true"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/canvas-confetti/1.6.0/confetti.browser.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script>
+{
+/* ================= PALAVRAS ================= */
+const WORDS = [...new Set(("Amor Gato Casa Pão Anel Mesa Bolo Onça Alvo Vela Abacate Bola Café Dedo Escola Festa Gaveta Ilha Janela Kiwi Limão Mala Navio Olho Porta Queijo Rato Sapo Vento Xícara Zebra Água Banho Carro Dança Estrela Fogo Gelo História Igreja Jardim Leite Mar Noite Ovo Peixe Quadro Rio Sol Terra Universo " +
+"Alegre Bonito Calmo Doce Estranho Feliz Grande Humilde Inteligente Jovem Macio Novo Pequeno Quente Rico Triste " +
+"Médico Professor Bombeiro Piloto Dentista Padeiro Advogado Motorista Cozinheiro Palhaço Astronauta Pescador " +
+"Praia Montanha Cidade Floresta Deserto Parque Museu Cinema Teatro Fazenda Shopping " +
+"Macaco Leão Tigre Girafa Elefante Papagaio Cachorro Cobra Lobo Coelho Panda Urso Águia Tubarão Baleia Golfinho Formiga Abelha Galinha Jacaré Tartaruga Pinguim " +
+"Pizza Hambúrguer Sorvete Chocolate Banana Laranja Maçã Abacaxi Morango Manga Batata Cenoura Arroz Feijão Macarrão Salada Carne Frango Pipoca Brigadeiro Coxinha Tapioca Farofa Açaí " +
+"Futebol Vôlei Basquete Natação Tênis Ciclismo Boxe Judô Surfe Corrida " +
+"Celular Computador Internet Tablet Câmera Teclado Mouse Monitor Impressora Fone " +
+"Sofá Cama Televisão Geladeira Fogão Cadeira Tapete Espelho Abajur Relógio Ventilador Travesseiro " +
+"Avião Trem Ônibus Barco Bicicleta Caminhão Helicóptero Submarino Foguete Moto " +
+"Árvore Flor Nuvem Chuva Neve Vulcão Cachoeira Oceano Arco-íris Trovão Lua " +
+"Correr Cantar Dançar Nadar Comer Beber Dormir Sonhar Trabalhar Estudar Pular Abraçar " +
+"Camisa Calça Vestido Sapato Boné Chapéu Meia Casaco Luva Cachecol Óculos Biquíni " +
+"Vermelho Azul Verde Amarelo Roxo Rosa Marrom Preto Branco " +
+"Violão Piano Bateria Flauta Saxofone Violino Guitarra Trompete Pandeiro Sanfona " +
+"Cabeça Braço Perna Pé Mão Coração Joelho Cotovelo Ombro Orelha Nariz Barriga " +
+"Alegria Tristeza Raiva Medo Saudade Esperança Ansiedade Paz Felicidade " +
+"Chave Cinto Livro Caneta Lápis Borracha Martelo Tesoura Panela Garfo Colher Faca Prato Copo Garrafa Escada Remédio Perfume Sabonete Toalha Guarda-chuva Mochila " +
+"Lago Iceberg Caverna Vale Areia Pedra Diamante Ouro Prata Bronze Metal Madeira Plástico Vidro Papel Algodão Seda Couro " +
+"Tempo Rua Avenida Praça Mercado Loja Banco Correio Hospital Farmácia Padaria Livraria Biblioteca Restaurante Hotel Aeroporto Estação Porto Piscina Estádio Palco Música Poesia Romance " +
+"Comédia Drama Terror Aventura Novela Notícia Revista Jornal " +
+"Natal Presépio Panetone Rabanada Peru Rena Trenó Pisca-pisca Presente Ceia Sino Papai-Noel Amigo-secreto Réveillon Fogos Champanhe Lembrança Família Vovó Primo").split(" ").filter(Boolean))];
+
+function rng(seed){ let a=seed>>>0; return ()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}; }
+function deckFor(seed){ const r=rng(seed), a=[...WORDS]; for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
+const wordAt = (seed, card) => { const d=deckFor(seed); return d[((card-1)%d.length+d.length)%d.length]; };
+/* Cada palavra tem os jeitos que combinam com ela: dica falada sempre, e às vezes mímica (M) e/ou desenho (D). */
+const JEITOS = {};
+(("D:Gato Casa Pão Anel Mesa Bolo Alvo Vela Abacate Bola Gaveta Ilha Janela Kiwi Limão Mala Navio Olho Porta Queijo Rato Sapo Xícara Zebra Estrela Fogo Peixe Quadro Sol Ovo Leite Igreja Jardim Noite "+
+"Praia Montanha Deserto Parque Girafa Panda Urso Águia Tubarão Baleia Formiga Abelha Jacaré Tartaruga Papagaio Tigre "+
+"Pizza Hambúrguer Sorvete Chocolate Banana Laranja Maçã Abacaxi Morango Manga Batata Cenoura Melancia Brigadeiro Coxinha "+
+"Computador Tablet Teclado Mouse Monitor Impressora Sofá Cama Televisão Geladeira Fogão Cadeira Tapete Abajur Relógio Ventilador Travesseiro "+
+"Trem Ônibus Barco Caminhão Helicóptero Submarino Foguete Árvore Flor Nuvem Chuva Neve Vulcão Cachoeira Arco-íris Trovão Lua Oceano "+
+"Camisa Calça Vestido Sapato Boné Chapéu Meia Biquíni Cabeça Perna Pé Coração Orelha Nariz "+
+"Chave Cinto Livro Lápis Garfo Colher Prato Copo Garrafa Escada Mochila Caverna Iceberg Diamante Pedra Hospital Estádio Hotel "+
+"Panetone Trenó Pisca-pisca Presente Sino Fogos Peru Presépio|"+
+"M:Dança Banho Médico Professor Bombeiro Piloto Dentista Padeiro Motorista Cozinheiro Palhaço Astronauta Pescador Cinema Teatro "+
+"Macaco Futebol Vôlei Basquete Natação Tênis Ciclismo Boxe Judô Surfe Corrida "+
+"Correr Cantar Dançar Nadar Comer Beber Dormir Sonhar Trabalhar Estudar Pular Abraçar "+
+"Violão Piano Bateria Flauta Saxofone Violino Guitarra Trompete Pandeiro Sanfona "+
+"Alegria Tristeza Raiva Medo Ansiedade Felicidade Alegre Triste Feliz Calmo Quente Sabonete Toalha Perfume Remédio Terror Champanhe Vovó Abraço|"+
+"DM:Leão Elefante Cachorro Cobra Lobo Coelho Golfinho Galinha Pinguim Avião Bicicleta Moto Celular Câmera Fone Casaco Luva Cachecol Óculos "+
+"Braço Mão Joelho Cotovelo Ombro Barriga Martelo Tesoura Panela Faca Guarda-chuva Caneta Espelho Piscina Rena Papai-Noel Pipoca Dedo Gelo Vento Espelho")
+ .split('|')).forEach(g=>{ const [k,l]=g.split(':'); l.split(' ').filter(Boolean).forEach(w=>JEITOS[w]=k); });
+const JNOME={dica:'Dica falada', mimica:'Mímica', desenho:'Desenho'};
+function hash32(str){ let h=2166136261; for(const c of str){ h^=c.codePointAt(0); h=Math.imul(h,16777619); } return h>>>0; }
+function modeFor(seed, w, en){
+  en = en || S.jeitos || 'dica';
+  let ok=JEITOS[w]||'';
+  if (en==='dica') ok=''; else if (en==='dm') ok=ok.replace('D',''); else if (en==='dd') ok=ok.replace('M','');
+  const r=hash32(seed+'|'+w)%100;
+  if (!ok || r<35) return 'dica';                     // 35% fica na dica falada, mesmo quando dá para desenhar ou fazer mímica
+  if (ok==='D') return 'desenho'; if (ok==='M') return 'mimica';
+  return r%2 ? 'desenho' : 'mimica';
+}
+const modeAt = (seed, card, en) => modeFor(seed, wordAt(seed, card), en);
+
+/* ================= ÍCONES ================= */
+const I = {
+  play:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>',
+  pause:'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="4" width="5" height="16" rx="1.5"/><rect x="14" y="4" width="5" height="16" rx="1.5"/></svg>',
+  on:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>',
+  off:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>',
+  trash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  crown:'<svg class="crown" viewBox="0 0 32 32"><path d="M3 11l6 5 7-10 7 10 6-5-3 15H6z" fill="#ffd23f" stroke="#1b1340" stroke-width="2.5" stroke-linejoin="round"/></svg>'
+};
+
+/* ================= ESTADO ================= */
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+const shuffle = a => { for (let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; };
+const store = { get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v);}catch(e){return d;}}, set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}} };
+
+let S = fresh();
+function fresh(){ return { screen:'setup', players:store.get('qp.players',[]), time:60, goal:0, mode:'aleatorio', where:'tv', seed:0,
+  teams:[], scores:[], roles:[], deck:[], wi:0, starter:0, team:0, firstTry:true, tried:0, left:60, revealed:false, hist:[], undo:null, sound:store.get('qp.sound',true), wordNo:1, pCode:'', pCard:1 }; }
+let tick = null;
+let pendingPhoto = '';
+
+/* ================= SOM ================= */
+let ac = null;
+function beep(kind){
+  if (!S.sound) return;
+  try{
+    ac = ac || new (window.AudioContext||window.webkitAudioContext)();
+    const seq = {win:[[523,.12],[659,.12],[784,.12],[1046,.18],[784,.1],[1046,.45]],drum:[[150,.06],[170,.06],[150,.06],[170,.06],[150,.06],[170,.06]],ok:[[523,.09],[659,.09],[784,.09],[1046,.22]],bad:[[220,.18],[160,.28]],tick:[[880,.05]],end:[[392,.15],[330,.15],[262,.35]],tap:[[660,.04]]}[kind]||[];
+    let t = ac.currentTime;
+    seq.forEach(([f,d])=>{const o=ac.createOscillator(),g=ac.createGain();o.type=kind==='bad'?'sawtooth':'square';o.frequency.value=f;g.gain.setValueAtTime(.08,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d);t+=d*.9;});
+  }catch(e){}
+}
+function fireworks(dur){
+  if (typeof confetti!=='function' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const end=Date.now()+dur, cols=['#ffd23f','#ff4d8d','#1fd39a','#ffffff','#2f6bff'];
+  (function boom(){ confetti({particleCount:80,spread:360,startVelocity:36,ticks:90,gravity:.9,scalar:1.1,origin:{x:.15+Math.random()*.7,y:.12+Math.random()*.3},colors:cols,useWorker:false}); if(Date.now()<end) setTimeout(boom,420); })();
+  confetti({particleCount:150,angle:60,spread:70,origin:{x:0,y:.9},colors:cols,useWorker:false});
+  confetti({particleCount:150,angle:120,spread:70,origin:{x:1,y:.9},colors:cols,useWorker:false});
+}
+function fx(dur){
+  if (typeof confetti!=='function' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const end = Date.now()+dur;
+  (function f(){ confetti({particleCount:6,spread:70,startVelocity:45,origin:{x:Math.random(),y:Math.random()*.3},colors:['#ffd23f','#ff4d8d','#1fd39a','#ffffff','#2f6bff'],useWorker:false}); if(Date.now()<end) requestAnimationFrame(f); })();
+}
+
+/* ================= AVISO ================= */
+let toastT;
+function toast(msg, kind=''){ const t=$('toast'); t.textContent=msg; t.className='show '+kind; clearTimeout(toastT); toastT=setTimeout(()=>t.className=kind,2600); }
+
+/* ================= LOGO ================= */
+function logo(el){
+  let i=0; el.innerHTML = ['QUAL','É','A','PALAVRA?'].map(w=>'<span class="w">'+[...w].map(ch=>`<span class="tile${ch==='?'?' q':''}" style="--i:${i++};--rt:${(i%3-1)*4}deg">${ch}</span>`).join('')+'</span>').join('');
+}
+
+/* ================= CENÁRIO ================= */
+(function scene(){
+  const sc=$('scene'), L=['A','?','Z','!','P','É','W','K'];
+  L.forEach((ch,k)=>{const d=document.createElement('div');const s=34+(k*13)%40;d.className='float '+['','p','w','m'][k%4];d.textContent=ch;d.style.cssText=`width:${s}px;height:${s}px;font-size:${s*.6}px;left:${(k*137)%92}%;top:${8+(k*61)%55}%;opacity:${.35+(k%3)*.2};--rr:${k%2?-10:10}deg;animation-delay:-${k*0.9}s;animation-duration:${6+k%4}s`;sc.appendChild(d);});
+  if (matchMedia('(pointer:fine)').matches) addEventListener('pointermove',e=>{const x=e.clientX/innerWidth-.5,y=e.clientY/innerHeight-.5;sc.querySelectorAll('.float').forEach((f,k)=>{const z=(k%3+1)*8;f.style.translate=`${-x*z}px ${-y*z}px`;});});
+})();
+
+/* ================= AVATAR ================= */
+function av(p, cls=''){ return `<span class="av ${cls}" style="--h:${p.hue}">${p.photo?`<img alt="" src="${esc(p.photo)}">`:esc(p.name[0]||'?').toUpperCase()}</span>`; }
+const duoName = t => t[0].name+' e '+t[1].name;
+
+/* ================= CONFIGURAÇÃO ================= */
+function seg(id, opts, key){
+  const el=$(id);
+  el.innerHTML = opts.map(([v,l])=>`<button type="button" data-v="${v}" aria-pressed="${S[key]==v}">${l}</button>`).join('');
+  el.onclick = e => { const b=e.target.closest('button'); if(!b) return; S[key]= isNaN(b.dataset.v)?b.dataset.v:+b.dataset.v; beep('tap'); (key==='where'||key==='jeitos')?renderSetup():seg(id,opts,key); save(); };
+}
+function renderSetup(){
+  const ul=$('players'), n=S.players.length;
+  ul.innerHTML = n ? S.players.map((p,i)=>`<li><button type="button" class="avbtn" data-cam="${i}" aria-label="Tirar foto de ${esc(p.name)}">${av(p)}</button><span>${esc(p.name)}</span><button type="button" data-i="${i}" aria-label="Tirar ${esc(p.name)}">${I.trash}</button></li>`).join('') : '<li class="empty">Ninguém ainda. Coloque de 4 a 10 nomes.</li>';
+  const ok = n>=4 && n%2===0;
+  $('count').textContent = ok ? `${n} jogadores, ${n/2} duplas. Pode começar!` : n<4 ? `Faltam ${4-n} para começar (mínimo 4).` : 'Precisa de número par: coloque mais um ou tire alguém.';
+  $('count').className = 'hint'+(ok?' ok':'');
+  $('startBtn').disabled = !ok;
+  $('addBtn').disabled = n>=10;
+  seg('segTime',[[30,'30 s'],[60,'60 s'],[90,'90 s'],[120,'2 min']],'time');
+  seg('segGoal',[[0,'Sem limite'],[10,'10 pts'],[15,'15 pts'],[20,'20 pts']],'goal');
+  seg('segWhere',[['tv','Telão + celular'],['one','Um aparelho só']],'where');
+  $('whereHint').textContent = S.where==='tv' ? 'O telão mostra vez, tempo e placar. Quem dá a dica vê a palavra no próprio celular, com o código do jogo.' : 'O aparelho passa de mão em mão. Quem dá a dica toca no cartão para ver a palavra.';
+  seg('segMode',[['aleatorio','Sortear'],['ordem','Na ordem da lista']],'mode');
+  if(!S.jeitos) S.jeitos='dica';
+  seg('segJeito',[['dica','Só dica'],['dm','+ Mímica'],['dd','+ Desenho'],['tudo','Tudo']],'jeitos');
+  $('jeitoHint').textContent = {dica:'Como sempre: quem dá a dica fala.',dm:'Algumas cartas vêm para fazer mímica, sem falar.',dd:'Algumas cartas vêm para desenhar no celular, e o desenho aparece no telão.',tudo:'Cada carta vem com dica, mímica ou desenho.'}[S.jeitos];
+}
+$('players').onclick = e => { const cb=e.target.closest('button[data-cam]'); if(cb) return openCam(+cb.dataset.cam); const b=e.target.closest('button[data-i]'); if(!b) return; S.players.splice(+b.dataset.i,1); persistPlayers(); renderSetup(); save(); };
+function persistPlayers(){ store.set('qp.players', S.players); }
+/* ---------- foto: câmera do notebook ou arquivo ---------- */
+let camTarget=-1, camStream=null, camBusy=false;
+function cropTo(src, w, h, mirror){ const c=document.createElement('canvas'),s=200,m=Math.min(w,h); c.width=c.height=s; const x=c.getContext('2d'); if(mirror){ x.translate(s,0); x.scale(-1,1); } x.drawImage(src,(w-m)/2,(h-m)/2,m,m,0,0,s,s); return c.toDataURL('image/jpeg',.8); }
+function setPhoto(data){
+  if (camTarget>=0 && S.players[camTarget]){ S.players[camTarget].photo=data; persistPlayers(); renderSetup(); save(); toast(`Foto de ${S.players[camTarget].name} pronta.`,'ok'); }
+  else { pendingPhoto=data; $('photoPrev').innerHTML=`<img alt="" src="${data}">`; $('name').focus(); }
+}
+const canCam = () => !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+async function openCam(target){
+  camTarget = target;
+  if (!canCam()){ $('photo').click(); return; }
+  $('cam').classList.remove('hidden'); $('camCount').textContent=''; $('camShot').disabled=true;
+  $('camT').textContent = target>=0 && S.players[target] ? `Foto de ${S.players[target].name}` : 'Foto do jogador';
+  $('camMsg').textContent='Ligando a câmera… Se o navegador perguntar, toque em Permitir.';
+  try{
+    camStream = await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:720},height:{ideal:720}},audio:false});
+    if ($('cam').classList.contains('hidden')) return camStop();
+    $('camVid').srcObject=camStream; await $('camVid').play().catch(()=>{});
+    $('camMsg').textContent='Olhe para a câmera e sorria. A foto sai em 3 segundos.'; $('camShot').disabled=false; $('camShot').focus();
+  }catch(e){
+    $('camMsg').textContent = e && e.name==='NotAllowedError' ? 'O navegador não liberou a câmera. Libere no cadeado ao lado do endereço, ou escolha um arquivo.' : 'Não achei uma câmera aqui. Dá para escolher um arquivo.';
+  }
+}
+function camStop(){ try{ camStream && camStream.getTracks().forEach(t=>t.stop()); }catch(e){} camStream=null; camBusy=false; $('camVid').srcObject=null; $('cam').classList.add('hidden'); }
+$('camCancel').onclick = camStop;
+$('camFile').onclick = () => { const t=camTarget; camStop(); camTarget=t; $('photo').click(); };
+$('camShot').onclick = () => {
+  if (camBusy || !camStream) return; camBusy=true; $('camShot').disabled=true;
+  let n=3; $('camCount').textContent=n; beep('tick');
+  const t=setInterval(()=>{ n--; if(n>0){ $('camCount').textContent=n; beep('tick'); return; }
+    clearInterval(t); $('camCount').textContent=''; const v=$('camVid');
+    $('camView').classList.remove('flash'); void v.offsetWidth; $('camView').classList.add('flash'); beep('ok');
+    const data = v.videoWidth ? cropTo(v, v.videoWidth, v.videoHeight, true) : '';
+    setTimeout(()=>{ camStop(); if(data) setPhoto(data); else toast('A câmera não mandou imagem. Tente de novo.','bad'); }, 450);
+  }, 800);
+};
+$('cam').addEventListener('click', e=>{ if(e.target===$('cam')) camStop(); });
+addEventListener('keydown', e=>{ if(e.key==='Escape' && camStream) camStop(); });
+document.querySelector('.photo-pick').addEventListener('click', e=>{ if (e.target===$('photo') && e.isTrusted===false) return; if (canCam() && matchMedia('(pointer:fine)').matches){ e.preventDefault(); openCam(-1); } else camTarget=-1; });
+$('photo').onchange = () => {
+  const f=$('photo').files[0]; if(!f) return;
+  const img=new Image(), url=URL.createObjectURL(f);
+  img.onload=()=>{ setPhoto(cropTo(img,img.width,img.height,false)); URL.revokeObjectURL(url); $('photo').value=''; };
+  img.onerror=()=>toast('Não consegui abrir essa foto.','bad');
+  img.src=url;
+};
+$('addForm').onsubmit = e => {
+  e.preventDefault();
+  if (S.players.length>=10) return toast('O máximo é 10 jogadores.','warn');
+  const name=$('name').value.trim().replace(/\s+/g,' ') || `Jogador ${S.players.length+1}`;
+  if (S.players.some(p=>norm(p.name)===norm(name))) return toast(`Já tem alguém chamado ${name}.`,'warn');
+  S.players.push({id:Math.random().toString(36).slice(2,9), name, photo:pendingPhoto, hue:(S.players.length*47+20)%360});
+  pendingPhoto=''; camTarget=-1; $('photo').value=''; $('name').value=''; $('photoPrev').innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
+  beep('tap'); persistPlayers(); renderSetup(); save(); $('name').focus();
+};
+$('startBtn').onclick = () => startGame(false);
+
+/* ================= PARTIDA ================= */
+function startGame(rematch){
+  const list = rematch ? S.teams.flat() : [...S.players];
+  if (!rematch && S.mode==='aleatorio') shuffle(list);
+  if (rematch) shuffle(list);
+  S.teams=[]; for(let i=0;i<list.length;i+=2) S.teams.push([list[i],list[i+1]]);
+  S.scores=S.teams.map(()=>0); S.roles=S.teams.map(()=>0);
+  // o mesmo baralho segue a noite toda: revanche e jogo novo continuam da próxima carta, sem repetir
+  let seed=store.get('qp.seed',S.seed||0), next=Math.max(store.get('qp.next',0), seed&&seed===S.seed&&S.teams.length?S.wi+1:0);
+  if (!seed || next>=WORDS.length){ seed=1000+Math.floor(Math.random()*9000); next=0; }
+  S.seed=seed; S.deck=deckFor(seed); S.wi=next; S.starter=0; S.team=0; S.firstTry=true; S.tried=0; S.hist=[]; S.undo=null; S.wordNo=1;
+  newTurn(); show('game'); fx(900); beep('ok');
+  toast(`Valendo! Vez de ${duoName(S.teams[0])}.`,'ok');
+}
+const giver = () => S.teams[S.team][S.roles[S.team]];
+const guesser = () => S.teams[S.team][1-S.roles[S.team]];
+const word = () => S.deck[S.wi % S.deck.length];
+const jeito = () => S.seed ? modeFor(S.seed, word()) : 'dica';
+const special = () => jeito()!=='dica';
+
+function newTurn(){ stop(); S.left=S.time; S.revealed=false; S.started=false; S.phase = special() ? 'pre' : ''; strokes=[]; renderGame(); save(); }
+function timeUp(){
+  if (special() && S.phase!=='chute'){ stop(); S.phase='chute'; beep('end'); toast(`Acabou o tempo! ${guesser().name}: diga UMA palavra.`,'warn'); renderGame(); save(); tvBroadcast(); }
+  else miss('', 'tempo');
+}
+function snap(){ S.undo = JSON.stringify({scores:S.scores,roles:S.roles,wi:S.wi,starter:S.starter,team:S.team,firstTry:S.firstTry,tried:S.tried,hist:S.hist,wordNo:S.wordNo}); }
+function log(k, txt, who, pts, gv){ S.hist.unshift({k, txt, who, pts:pts||0, w:word(), n:S.wi, gv:gv||''}); }
+
+function finishTurn(){ S.roles[S.team]=1-S.roles[S.team]; }          // quem deu dica passa a adivinhar na próxima vez da dupla
+function nextWord(){ S.wi++; S.wordNo++; S.firstTry=true; S.tried=0; S.starter=(S.starter+1)%S.teams.length; S.team=S.starter; }
+
+function hit(guessText){
+  snap(); stop();
+  const pts = S.firstTry?2:1, t=S.team, g=guesser();
+  log('ACERTO', guessText||word(), g.name, pts, giver().name);
+  S.scores[t]+=pts; finishTurn();
+  celebrate(t, pts); beep('ok'); fx(1600);
+  toast(`${g.name} acertou "${word()}"! +${pts}`,'ok');
+  nextWord(); newTurn();
+  if (S.goal && S.scores[t]>=S.goal) setTimeout(endGame,1500);
+}
+function miss(guessText, why){
+  snap(); stop();
+  const g=guesser();
+  log(why==='tempo'?'TEMPO':'ERRO', why==='tempo'?'o tempo acabou':guessText, why==='tempo'?giver().name+' e '+g.name:g.name);
+  finishTurn(); S.firstTry=false; S.tried++;
+  beep(why==='tempo'?'end':'bad');
+  document.querySelector('.act').classList.remove('shake'); void document.body.offsetWidth; document.querySelector('.act').classList.add('shake');
+  if (S.tried>=S.teams.length*2){
+    log('NINGUEM','Ninguém acertou nas duas voltas', '—');
+    toast(`Ninguém acertou. A palavra era "${word()}".`,'warn');
+    nextWord();
+  } else {
+    S.team=(S.team+1)%S.teams.length;
+    const volta2 = S.tried===S.teams.length;
+    toast(`${why==='tempo'?'Acabou o tempo':'Errou'}! ${volta2?'Ninguém acertou ainda: a palavra dá mais uma volta. ':''}Agora vale 1 ponto para ${duoName(S.teams[S.team])}.`,'bad');
+  }
+  newTurn();
+}
+function skip(){
+  snap(); stop();
+  log('PULOU','Palavra pulada', giver().name);
+  finishTurn();
+  toast(`Pulou. A palavra era "${word()}".`,'warn');
+  nextWord(); newTurn();
+}
+function swap(){
+  snap(); stop();
+  log('TROCOU','Trocou a palavra', giver().name);
+  S.wi++;
+  toast(S.where==='tv'?`Palavra nova: agora é a carta ${S.wi+1}.`:'Palavra nova! Toque no cartão para ver.','warn');
+  newTurn();
+}
+function undo(){
+  if (!S.undo) return toast('Nada para desfazer.','warn');
+  Object.assign(S, JSON.parse(S.undo)); S.undo=null;
+  toast('Pronto, voltei uma jogada.'); newTurn();
+}
+
+/* ---------- tempo ---------- */
+function start(){ if (tick) return; S.started=true; tick=setInterval(()=>{ S.left--; drawTimer(); if(S.left<=5&&S.left>0) beep('tick'); if(S.left<=0){ stop(); timeUp(); } },1000); if(special() && S.phase==='pre'){ S.phase='vai'; renderGame(); } drawTimer(); }
+function stop(){ clearInterval(tick); tick=null; drawTimer(); }
+function drawTimer(){
+  $('timeLeft').textContent=Math.max(0,S.left);
+  $('timer').style.setProperty('--p', Math.max(0,S.left)/S.time);
+  $('timer').classList.toggle('warn', S.left<=10);
+  $('playBtn').innerHTML = tick?I.pause:I.play;
+  $('playBtn').setAttribute('aria-label', tick?'Pausar o tempo':'Começar o tempo');
+}
+
+/* ---------- desenho ---------- */
+function renderGame(){
+  setTimeout(tvBroadcast,0);
+  const t=S.teams[S.team], g=giver(), a=guesser();
+  const tv = S.where==='tv';
+  $('wordNo').textContent = `Carta ${S.wi+1}`;
+  $('codePill').textContent = `Código ${S.seed}`;
+  $('codePill').classList.toggle('hidden', !tv);
+  document.querySelector('#wordCard .front').classList.toggle('tv', tv);
+  const fb=$('frontBig'), key=S.wi+'|'+S.team+'|'+S.roles[S.team], jm=jeito(), draw=jm==='desenho';
+  $('modeBadge').textContent=(S.jeitos||'dica')==='dica'?'':JNOME[jm]; $('modeBadge').className='mbadge m-'+jm;
+  $('wordCard').classList.toggle('draw', draw); $('tvBoard').classList.toggle('hidden', !draw);
+  const co=$('callout'), quiet = jm!=='dica' && S.phase==='vai', now = jm!=='dica' && S.phase==='chute';
+  co.classList.toggle('hidden', !(quiet||now)); co.classList.toggle('now', now);
+  const prep = draw && S.phase==='pre';
+  if (prep){ co.classList.remove('hidden'); }
+  co.textContent = now ? `${a.name}: diga UMA palavra!` : quiet ? 'Silêncio! Só chuta quando o tempo acabar' : prep ? (tv ? `${g.name}, desenhe no celular!` : `${g.name}: veja a palavra e desenhe aqui`) : '';
+  $('doneBtn').classList.toggle('hidden', !(jm!=='dica' && S.phase!=='chute'));
+  $('doneBtn').textContent = S.phase==='pre' ? 'Pular o tempo: hora do chute' : 'Terminei: hora do chute';
+  document.querySelector('.act').classList.toggle('gate', jm!=='dica' && S.phase!=='chute');
+  if (draw) setTimeout(drawBoard,0);
+  if (tv){ fb.innerHTML=`<svg class="ph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5" fill="#fff"/><path d="M10.5 18.5h3"/></svg>${esc(g.name)}, ${jm==='mimica'?'faça a mímica':jm==='desenho'?'desenhe no celular':'olhe o celular'}!`; if(S._nudge!==key){ S._nudge=key; const f=document.querySelector('#wordCard .front'); f.classList.remove('nudge'); void f.offsetWidth; f.classList.add('nudge'); } }
+  else fb.textContent = jm==='dica' ? '?' : JNOME[jm]+'!';
+  $('turn').innerHTML = `<div class="role">${av(g,'lg')}<small>Dá a dica</small><b>${esc(g.name)}</b></div>
+    <div class="who"><span class="muted" style="font-weight:900;font-size:13px">${S.firstTry?'Vale 2 pontos':'Vale 1 ponto'}${S.tried>=S.teams.length?' · 2ª volta da palavra':''}</span><h2>Vez de ${esc(duoName(t))}</h2><div class="arrow">dica &rarr; chute</div></div>
+    <div class="role">${av(a,'lg')}<small>Adivinha</small><b>${esc(a.name)}</b></div>`;
+  $('secret').textContent = word();
+  $('frontHint').textContent = tv ? (jm==='mimica' ? `A palavra está no celular. Sem falar nada! Código ${S.seed}` : `A palavra da carta ${S.wi+1} está lá. Código ${S.seed}`) : (draw ? `Só ${g.name} pode ver: toque e depois desenhe aqui` : `Só ${g.name} pode ver: toque`);
+  setReveal(S.revealed);
+  drawTimer(); renderScore(); renderHist(); drawQR();
+  $('soundBtn').innerHTML = S.sound?I.on:I.off; $('soundBtn').setAttribute('aria-label', S.sound?'Som ligado':'Som desligado');
+  $('undoBtn').disabled = !S.undo;
+  $('clue').value=''; $('guess').value='';
+}
+function setReveal(on){ S.revealed=on; $('wordCard').classList.toggle('on',on); $('wordCard').setAttribute('aria-pressed',on); $('wordCard').setAttribute('aria-label', on?'Esconder a palavra secreta':'Mostrar a palavra secreta'); }
+function ranking(){ return S.teams.map((t,i)=>({t,i,s:S.scores[i]})).sort((x,y)=>y.s-x.s); }
+function teamRow(t,i,now){
+  const max=Math.max(S.goal||0,...S.scores,1), lead=S.scores[i]>0 && S.scores[i]===Math.max(...S.scores);
+  return `<div class="team${now?' now':''}">${lead?I.crown:''}<span class="duo">${av(t[0])}${av(t[1])}</span><div><div class="nm">${esc(duoName(t))}</div><div class="bar"><i style="width:${S.scores[i]/max*100}%"></i></div></div><span class="pts">${S.scores[i]}</span></div>`;
+}
+function scoreRow(t,i,now){
+  const max=Math.max(S.goal||0,...S.scores,1), lead=S.scores[i]>0 && S.scores[i]===Math.max(...S.scores);
+  const g=t[S.roles[i]], a=t[1-S.roles[i]];
+  return `<div class="team2${now?' now':''}">${lead?I.crown:''}<div class="top"><span class="tn">Dupla ${i+1}</span>${now?'<span class="tag">Jogando agora</span>':''}<span class="pts">${S.scores[i]}</span></div>
+    <div class="split"><div class="side g">${av(g)}<div><small>Dá a dica</small><b>${esc(g.name)}</b></div></div><div class="side a">${av(a)}<div><small>Adivinha</small><b>${esc(a.name)}</b></div></div></div>
+    <div class="bar"><i style="width:${S.scores[i]/max*100}%"></i></div></div>`;
+}
+function renderScore(){
+  $('teams').innerHTML = S.teams.map((t,i)=>scoreRow(t,i,i===S.team)).join('');
+  $('goalHint').textContent = S.goal ? `Quem chegar a ${S.goal} pontos vence.` : 'Sem limite: vocês decidem quando encerrar.';
+}
+const KL={DICA:'D',ACERTO:'+',ERRO:'X',TEMPO:'T',PULOU:'P',TROCOU:'R',NINGUEM:'–'};
+function renderHist(){
+  $('histList').innerHTML = S.hist.length ? S.hist.slice(0,40).map(h=>{
+    // a palavra só aparece quando já saiu de jogo, para não entregar a resposta às outras duplas
+    const done = h.n===undefined || h.n!==S.wi || S.screen==='end', who=esc(h.who), W=`<b class="hw">${esc(h.w)}</b>`, era = done ? ` <span class="hs">· era</span> ${W}` : '';
+    const body = h.k==='ACERTO' ? `<b>${who}</b> acertou ${W}${h.gv?` <span class="hs">· dica de ${esc(h.gv)}</span>`:''}`
+      : h.k==='DICA' ? `${who}: "${esc(h.txt)}"`
+      : h.k==='ERRO' ? (h.txt?`${who} chutou "${esc(h.txt)}"`:`${who} errou`)+era
+      : h.k==='TEMPO' ? `${who}: o tempo acabou${era}`
+      : h.k==='NINGUEM' ? `Ninguém acertou. Era ${W}`
+      : h.k==='PULOU' ? `${who} pulou. Era ${W}`
+      : h.k==='TROCOU' ? `${who} trocou a carta. Era ${W}`
+      : `${who}: ${esc(h.txt)}`;
+    return `<li class="k-${h.k}"><i>${KL[h.k]}</i><span>${body}</span>${h.k==='ACERTO'?`<span class="hp">+${h.pts}</span>`:'<span></span>'}</li>`;
+  }).join('') : '<li class="muted" style="border-style:dashed">As dicas, chutes e pontos aparecem aqui.</li>';
+}
+
+function celebrate(t, pts){
+  const b=$('burst'); b.innerHTML=`<div class="b"><div class="duo">${av(S.teams[t][0])}${av(S.teams[t][1])}</div><strong>+${pts}</strong></div>`;
+  setTimeout(()=>b.innerHTML='',1650);
+}
+
+/* ---------- ações ---------- */
+$('wordCard').onclick = () => {
+  if (S.where==='tv' && !S.revealed){ toast(`A palavra está no celular de quem dá a dica: código ${S.seed}, carta ${S.wi+1}. Toque de novo em 3 segundos para mostrar aqui.`,'warn'); if(Date.now()-(S._tvTap||0)>3000){ S._tvTap=Date.now(); return; } }
+  S._tvTap=0; setReveal(!S.revealed); beep('tap'); save();
+};
+$('playBtn').onclick = () => { tick?stop():start(); beep('tap'); tvBroadcast(); };
+$('resetBtn').onclick = () => { stop(); S.left=S.time; drawTimer(); toast('Tempo reiniciado.'); };
+$('clueForm').onsubmit = e => {
+  e.preventDefault(); const c=$('clue').value.trim();
+  if (!c) { if(!tick) start(); return; }
+  if (giveClue(c)) $('clue').value='';
+};
+function giveClue(c){
+  if (norm(c).split(' ').includes(norm(word()))) { toast('A dica não pode ter a palavra secreta!','bad'); beep('bad'); return false; }
+  snap(); log('DICA', c, giver().name); setReveal(false); renderHist(); $('undoBtn').disabled=false;
+  toast(`Dica de ${giver().name}: "${c}"`); if (!tick) start(); beep('tap'); save(); tvBroadcast(); return true;
+}
+$('guessForm').onsubmit = e => {
+  e.preventDefault(); const g=$('guess').value.trim();
+  if (!g) return toast('Escreva o chute primeiro.','warn');
+  if (!canJudge()) return toast('Espere o tempo acabar: só então vem o chute.','warn');
+  norm(g)===norm(word()) ? hit(g) : miss(g,'erro');
+};
+const canJudge = () => !special() || S.phase==='chute';
+$('rightBtn').onclick = () => canJudge() ? hit('') : toast('Espere o tempo acabar: só então vem o chute.','warn');
+$('wrongBtn').onclick = () => canJudge() ? miss('', 'erro') : toast('Espere o tempo acabar: só então vem o chute.','warn');
+$('doneBtn').onclick = () => timeUp();
+$('skipBtn').onclick = skip;
+$('swapBtn').onclick = swap;
+$('undoBtn').onclick = undo;
+$('soundBtn').onclick = () => { S.sound=!S.sound; store.set('qp.sound',S.sound); renderGame(); beep('tap'); };
+
+/* ================= FIM ================= */
+function places(){ let p=0,last=null; return ranking().map(x=>{ if(x.s!==last){p++; last=x.s;} return {...x,place:p}; }); }
+function countUp(el,to,delay){ el.textContent='0'; if(!to) return; setTimeout(()=>{ let n=0; const st=Math.max(1,Math.ceil(to/20)); const t=setInterval(()=>{ n=Math.min(to,n+st); el.textContent=n; if(n>=to) clearInterval(t); },45); }, delay); }
+function endGame(){
+  stop();
+  const r=places(), top=r[0].s, winners=r.filter(x=>x.place===1), pl=n=>r.filter(x=>x.place===n);
+  const pts=n=>`${n} ponto${n===1?'':'s'}`, names=g=>g.map(x=>duoName(x.t)).join(' e ');
+  $('endTitle').textContent = top===0 ? 'Fim de jogo!' : winners.length>1 ? 'Deu empate no topo!' : 'Temos campeões!';
+  let sub = top===0 ? 'Ninguém pontuou desta vez.' : winners.length>1 ? `${names(winners)} empataram em 1º, com ${pts(top)}.` : `${names(winners)} ganharam, com ${pts(top)}.`;
+  const tiesBelow=[...new Set(r.map(x=>x.place))].filter(p=>p>1&&pl(p).length>1);
+  if (top>0 && tiesBelow.length) sub += ' '+tiesBelow.map(p=>`${names(pl(p))} empataram em ${p}º.`).join(' ');
+  $('endSub').textContent = sub;
+  const delays={1:1.9,2:1.1,3:.4}, cls={1:'s1',2:'s2',3:'s3'};
+  $('podium').innerHTML = [2,1,3].filter(p=>pl(p).length).map(p=>{
+    const g=pl(p);
+    return `<div class="step ${cls[p]}" style="--d:${delays[p]}s"><div class="who">${g.length>1?'<span class="tie">Empate</span>':''}${g.map(x=>`<span class="duo">${av(x.t[0])}${av(x.t[1])}</span><span class="nm">${esc(duoName(x.t))}</span>`).join('')}</div><div class="blk"><span>${p}º</span><small><b class="cnt" data-to="${g[0].s}" data-d="${delays[p]*1000}">0</b> pts</small></div></div>`;
+  }).join('');
+  $('finalTeams').innerHTML = '<div class="ranklist">'+r.map(x=>`<div style="display:flex;align-items:center;gap:6px"><span class="place">${x.place}º</span><div style="flex:1;min-width:0">${teamRow(x.t,x.i,false)}</div></div>`).join('')+'</div>';
+  show('end'); tvBroadcast();
+  document.querySelectorAll('#podium .cnt').forEach(el=>countUp(el,+el.dataset.to,+el.dataset.d));
+  beep('drum'); setTimeout(()=>beep('drum'),700);
+  if (top>0) setTimeout(()=>{ fireworks(6500); fx(6500); beep('win'); }, 1900);
+  save();
+}
+$('endBtn').onclick = () => { $('confirm').classList.remove('hidden'); $('noEnd').focus(); };
+$('noEnd').onclick = () => $('confirm').classList.add('hidden');
+$('yesEnd').onclick = () => { $('confirm').classList.add('hidden'); endGame(); };
+$('againBtn').onclick = () => startGame(true);
+$('newBtn').onclick = () => { show('setup'); renderSetup(); };
+$('copyBtn').onclick = async () => {
+  const txt = 'Qual é a Palavra? Resultado:\n' + places().map(x=>`${x.place}º ${duoName(x.t)}: ${x.s} pts`).join('\n');
+  try { await navigator.clipboard.writeText(txt); toast('Resultado copiado. É só colar no grupo.','ok'); }
+  catch(e){ toast('Não deu para copiar aqui.','bad'); }
+};
+
+/* ================= QR CODE ================= */
+function phoneUrl(){ const base=/github\.io$/.test(location.hostname)?location.origin+location.pathname:'https://bavkiq-hugby8-cittet.github.io/qualeapalavra2/25d/'; return base+'?codigo='+S.seed+(S.room?'&sala='+S.room:'')+'&v='+VERSAO.replace(/\D/g,''); }
+function drawQR(){
+  const card=$('qrCard'); card.classList.toggle('hidden', S.where!=='tv');
+  if (S.where!=='tv') return;
+  $('qrCode').textContent=S.seed;
+  tvLink(); $('qrLink').href=phoneUrl();
+  if (S._qrSeed===S.seed+'|'+S.room && $('qr').firstChild) return;
+  $('qr').innerHTML='';
+  if (typeof QRCode!=='function') { $('qr').style.display='none'; return; }
+  $('qr').style.display='';
+  try{ new QRCode($('qr'),{text:phoneUrl(),width:256,height:256,colorDark:'#1b1340',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M}); S._qrSeed=S.seed+'|'+S.room; }catch(e){ $('qr').style.display='none'; }
+}
+
+/* ================= VERSÃO: o celular e o telão sempre pegam a última ================= */
+const VERSAO = (document.querySelector('meta[name="qp-versao"]')||{}).content || '';
+function checaVersao(){
+  if (!/^https?:$/.test(location.protocol) || !/github\.io$/.test(location.hostname)) return;
+  fetch(location.pathname+'?v='+Date.now(), {cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{
+    const m=t.match(/name="qp-versao" content="([^"]+)"/);
+    if (m && m[1]!==VERSAO && !tick && S.screen!=='end'){ save(); const u=new URL(location.href); u.searchParams.set('v',Date.now()); location.replace(u.toString()); }
+  }).catch(()=>{});
+}
+if (typeof fetch==='function' && /^https?:$/.test(location.protocol) && /github\.io$/.test(location.hostname) && !/^x\./.test(location.hostname)){
+  setTimeout(checaVersao, 1500); setInterval(checaVersao, 90000);
+  addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible') checaVersao(); });
+}
+
+/* ================= PONTE TELÃO E CELULAR ================= */
+// O telão e o celular de quem dá a dica trocam recados por um servidor MQTT público e gratuito,
+// numa "sala" com nome sorteado. Só passam o código do jogo, o número da carta, quanto vale e os toques dos botões.
+const BROKERS=['wss://mqtt.eclipseprojects.io:443/mqtt','wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'], TOPIC='qpal25d/';
+let phOk='', phCovered='';
+let tvCli=null, tvSeen=0, phCli=null, phLast=null, phMsg='Ligando ao telão…', phOn=false;
+function newRoom(){ const a='abcdefghjkmnpqrstuvwxyz23456789'; let r=''; try{ crypto.getRandomValues(new Uint8Array(10)).forEach(x=>r+=a[x%a.length]); }catch(e){ for(let i=0;i<10;i++) r+=a[Math.floor(Math.random()*a.length)]; } return r; }
+function hasMqtt(){ return typeof mqtt!=='undefined' && typeof mqtt.connect==='function'; }
+// Liga em vários servidores ao mesmo tempo: basta um funcionar nos dois aparelhos. Recados repetidos são ignorados.
+function mqConnect(room, who, onMsg, onState){
+  const seen=new Set(), clis=[];
+  const up=()=>clis.some(c=>c.connected);
+  BROKERS.forEach(url=>{
+    let c; try{ c=mqtt.connect(url,{clientId:'qp'+who+'-'+newRoom(), clean:true, reconnectPeriod:4000, connectTimeout:10000, keepalive:30}); }catch(e){ return; }
+    clis.push(c);
+    c.on('connect',()=>{ c.subscribe(TOPIC+room+(who==='tv'?'/cmd':'/estado')); onState(up()); });
+    c.on('message',(t,m)=>{ let d=null; try{ d=JSON.parse(m.toString()); }catch(e){} if(!d) return; if(d.id){ if(seen.has(d.id)) return; seen.add(d.id); if(seen.size>300) seen.delete(seen.values().next().value); } onMsg(d); });
+    c.on('close',()=>onState(up()));
+    c.on('error',()=>{});
+  });
+  return { up, pub:(sub,d,retain)=>{ d={...d,id:newRoom()}; const m=JSON.stringify(d); clis.forEach(c=>{ try{ c.connected&&c.publish(TOPIC+room+sub, m, {qos:1, retain:!!retain}); }catch(e){} }); } };
+}
+function tvState(){
+  if (S.screen!=='game' || !S.teams.length) return {t:'fim', n:Date.now()};
+  return {t:'estado', code:S.seed, card:S.wi+1, val:S.firstTry?2:1, timer:!!tick, mode:jeito(), phase:S.phase||'', giver:giver().name, guesser:guesser().name, n:Date.now()};
+}
+function tvBroadcast(){ if (tvCli) tvCli.pub('/estado', tvState(), true); tvLinkStatus(); }
+function tvLinkStatus(){
+  const el=$('linkState'); if(!el) return;
+  const linked = tvSeen && Date.now()-tvSeen < 6*3600e3;
+  el.textContent = !hasMqtt() ? '' : !tvCli || !tvCli.up() ? 'Ligando a ponte com o celular…' : linked ? 'Celular ligado ao telão: os botões dele valem aqui.' : 'Esperando o celular ler o QR code…';
+  el.classList.toggle('on', !!(tvCli && tvCli.up() && linked));
+}
+function tvLink(){
+  if (S.where!=='tv' || !hasMqtt()) return tvLinkStatus();
+  if (!S.room){ S.room=newRoom(); save(); }
+  if (tvCli && tvCli.room===S.room) return tvLinkStatus();
+  tvCli = mqConnect(S.room, 'tv', tvAction, up=>{ if(up) tvBroadcast(); else tvLinkStatus(); });
+  tvCli.room=S.room; tvLinkStatus();
+}
+function tvAction(d){
+  if (!d || typeof d!=='object') return;
+  if (!tvSeen) toast('Celular ligado ao telão.','ok');
+  tvSeen=Date.now();
+  if (d.a==='oi' || S.screen!=='game') return tvBroadcast();
+  if (d.a==='desfazer'){ undo(); return tvBroadcast(); }
+  if (d.card!==S.wi+1) return tvBroadcast();          // toque antigo, de outra carta: ignora
+  if (d.a==='risco'){ if(Array.isArray(d.p)) addStroke(d.k, d.p, true); return; }
+  if (d.a==='limpar'){ strokes=[]; drawBoard(); return; }
+  if (d.a==='pronto'){ timeUp(); return; }
+  if (d.a==='comecar'){ if (!tick && !S.started && S.phase!=='chute' && S.left===S.time && jeito()!=='desenho' && (!d.giver || d.giver===giver().name)){ start(); beep('tap'); } return tvBroadcast(); }
+  if ((d.a==='ok'||d.a==='erro'||d.a==='chute') && !canJudge()) return tvBroadcast();
+  if (d.a==='ok') hit(''); else if (d.a==='erro') miss('','erro'); else if (d.a==='pular') skip(); else if (d.a==='trocar') swap();
+  else if (d.a==='tempo'){ tick?stop():start(); beep('tap'); }
+  else if (d.a==='dica' && typeof d.txt==='string' && d.txt.trim()) giveClue(d.txt.trim().slice(0,40));
+  else if (d.a==='chute' && typeof d.txt==='string' && d.txt.trim()){ const g=d.txt.trim().slice(0,40); norm(g)===norm(word()) ? hit(g) : miss(g,'erro'); }
+  tvBroadcast();
+}
+function phLink(){
+  if (!S.pRoom) return phUI();
+  if (!hasMqtt()){ phMsg='Não consegui carregar a ponte. Confira a internet e recarregue a página.'; return phUI(); }
+  if (phCli) return phUI();
+  phCli = mqConnect(S.pRoom, 'cel', phData, up=>{ phOn=up; phMsg = up ? 'Procurando o telão… Ele precisa estar com a partida aberta.' : 'Ligando ao telão…'; if(up) phCli&&phCli.pub('/cmd',{a:'oi'}); phUI(); });
+  setTimeout(()=>{ if(!phOn){ phMsg='Não consegui ligar ao telão. Confira a internet do celular e leia o QR de novo. Os botões do notebook continuam valendo.'; phUI(); } else if(!phLast){ phMsg='O celular está na internet, mas o telão não respondeu. Confira se a partida está aberta no notebook e leia o QR de novo.'; phUI(); } }, 15000);
+  setInterval(()=>{ if(phOn && phCli) phCli.pub('/cmd',{a:'oi'}); }, phLast?60000:5000);
+  phUI();
+}
+function phData(d){
+  if (!d || (d.t!=='estado' && d.t!=='fim')) return;
+  if (phLast && d.n && phLast.n && d.n<phLast.n) return;   // recado velho de outro servidor
+  const changed = d.t==='estado' && (!phLast || phLast.t!=='estado' || phLast.card!==d.card || phLast.code!==d.code);
+  phLast=d;
+  if (changed){ S.pCode=String(d.code); S.pCard=d.card; renderPhone(); }
+  phUI();
+}
+function phSend(a, extra){
+  if (!phCli || !phOn || !phLast) return toast('O celular ainda não está ligado ao telão.','warn');
+  if (phLast.t!=='estado' && a!=='desfazer') return toast('A partida não está aberta no telão.','warn');
+  phCli.pub('/cmd',{a, card:phLast.card, ...(extra||{})}); beep('tap'); try{ navigator.vibrate&&navigator.vibrate(30); }catch(e){}
+  toast(a==='ok'?'Acertou! Enviado ao telão.':a==='erro'?'Errou. Enviado ao telão.':a==='dica'?'Dica enviada ao telão.':a==='chute'?'Chute enviado: o telão confere.':'Enviado ao telão.', a==='ok'?'ok':a==='erro'?'bad':'');
+  return true;
+}
+function phUI(){
+  $('pVer').textContent = 'Versão '+VERSAO+(S.pRoom?' · ligado pela sala '+S.pRoom.slice(0,4):'');
+  const box=$('pLive'); box.classList.toggle('hidden', !S.pRoom);
+  $('pHelp').textContent = S.pRoom ? 'Este celular está ligado ao telão: a carta muda sozinha. Toque no cartão para ver a palavra.' : 'Digite o código e o número da carta que aparecem no telão. A palavra fica só aqui.';
+  if (!S.pRoom) return;
+  const on=!!(phOn && phLast), live=on && phLast.t==='estado';
+  $('pLiveState').textContent = !on ? phMsg : live ? `Carta ${phLast.card}: ${JNOME[phLast.mode]||'Dica falada'}. Vale ${phLast.val} ponto${phLast.val>1?'s':''}.${phLast.phase==='chute'?' Hora do chute: só uma palavra!':phLast.phase==='vai'?' Ninguém chuta até o tempo acabar.':''}` : 'A partida foi encerrada no telão.';
+  $('pLiveState').classList.toggle('on', live);
+  ['pOk','pErr','pTime','pSwap','pSkip','pClue','pGuess'].forEach(id=>$(id).disabled=!live);
+  const sp = live && phLast.mode && phLast.mode!=='dica', gate = sp && phLast.phase!=='chute';
+  ['pOk','pErr','pGuess'].forEach(id=>{ if(gate) $(id).disabled=true; });
+  $('pDone').classList.toggle('hidden', !gate); $('pDone').textContent = phLast&&phLast.phase==='pre' ? 'Pular o tempo: hora do chute' : 'Terminei: hora do chute';
+  $('pPadBox').classList.toggle('hidden', !(live && phLast.mode==='desenho'));
+  $('pClueForm').classList.toggle('hidden', sp);
+  if (live && phLast.mode==='desenho' && phLast.card!==padCard){ padCard=phLast.card; padClear(false); }
+  document.querySelectorAll('#pClueForm button,#pGuessForm button').forEach(b=>b.disabled=!live);
+  $('pUndo').disabled=!on;
+  $('pTime').textContent = live && phLast.timer ? 'Pausar' : 'Tempo';
+  $('pTurn').classList.toggle('hidden', !live);
+  if (live) $('pTurn').innerHTML = `<b>Vez de ${esc(phLast.giver||'')}</b><span>${esc(phLast.giver||'')} dá a dica, ${esc(phLast.guesser||'')} adivinha</span>`;
+  const hk = live ? phLast.card+'|'+phLast.giver : '';
+  const cover = live && phLast.giver && hk!==phOk;
+  $('pCover').classList.toggle('hidden', !cover); $('pCoverName').textContent = cover ? `Vez de ${phLast.giver}` : '';
+  $('pMe').textContent = cover ? `Sou ${phLast.giver}, mostrar` : 'Sou eu, mostrar';
+  ['pWrap','pLive'].forEach(id=>$(id).style.display = cover ? 'none' : '');
+  if (cover && phCovered!==hk){ phCovered=hk; $('pWordCard').classList.remove('on'); try{ navigator.vibrate&&navigator.vibrate([60,60,60]); }catch(e){} }
+}
+/* ---------- desenho: celular desenha, telão mostra ao vivo ---------- */
+let strokes=[], padCard=0;
+function addStroke(k, pts, remote){
+  let st=strokes.find(x=>x.k===k); if(!st){ st={k,pts:[]}; strokes.push(st); }
+  st.pts.push(...pts.slice(0,400).filter(q=>Array.isArray(q)&&q.length===2).map(([x,y])=>[Math.max(0,Math.min(1000,+x||0)),Math.max(0,Math.min(750,+y||0))]));
+  if (remote && S.phase==='pre') start();          // o primeiro risco já liga o tempo
+  drawBoard();
+}
+function paint(cv, list){
+  const r=cv.getBoundingClientRect(); if(!r.width) return;
+  const dpr=window.devicePixelRatio||1; if(cv.width!==Math.round(r.width*dpr)){ cv.width=Math.round(r.width*dpr); cv.height=Math.round(r.height*dpr); }
+  const x=cv.getContext('2d'); if(!x) return; x.setTransform(1,0,0,1,0,0); x.clearRect(0,0,cv.width,cv.height);
+  const sc=Math.min(cv.width/1000, cv.height/750), ox=(cv.width-1000*sc)/2, oy=(cv.height-750*sc)/2;
+  x.lineCap='round'; x.lineJoin='round'; x.strokeStyle='#1b1340'; x.lineWidth=Math.max(3,9*sc);
+  list.forEach(st=>{ if(!st.pts.length) return; x.beginPath(); st.pts.forEach(([a,b],i)=>i?x.lineTo(ox+a*sc,oy+b*sc):x.moveTo(ox+a*sc,oy+b*sc)); if(st.pts.length===1) x.lineTo(ox+st.pts[0][0]*sc+.1,oy+st.pts[0][1]*sc); x.stroke(); });
+}
+function drawBoard(){ const cv=$('tvBoard'); if(cv && !cv.classList.contains('hidden')) paint(cv, strokes); }
+addEventListener('resize', ()=>{ drawBoard(); padDraw(); });
+// quadro que recebe o dedo ou o mouse: no celular manda para o telão; no notebook desenha direto
+function makePad(cv, onStart, onPts){
+  let down=false, k='', buf=[];
+  const pt=e=>{ const r=cv.getBoundingClientRect(), sc=Math.min(r.width/1000,r.height/750), ox=(r.width-1000*sc)/2, oy=(r.height-750*sc)/2; return [Math.round((e.clientX-r.left-ox)/sc), Math.round((e.clientY-r.top-oy)/sc)]; };
+  cv.addEventListener('pointerdown',e=>{ e.preventDefault(); e.stopPropagation(); if(!onStart()) return; down=true; k=newRoom(); buf=[pt(e)]; try{cv.setPointerCapture(e.pointerId);}catch(_){} onPts(k,buf.slice(),true); });
+  cv.addEventListener('pointermove',e=>{ if(!down) return; e.preventDefault(); buf.push(pt(e)); if(buf.length>=6){ onPts(k,buf.slice(),false); buf=[buf[buf.length-1]]; } });
+  const up=e=>{ if(!down) return; down=false; if(buf.length>1) onPts(k,buf.slice(),false); buf=[]; };
+  cv.addEventListener('pointerup',up); cv.addEventListener('pointercancel',up); cv.addEventListener('pointerleave',up);
+  cv.addEventListener('click',e=>{ e.preventDefault(); e.stopPropagation(); });
+}
+let padStrokes=[];
+function padDraw(){ const cv=$('pPad'); if(cv && !$('pPadBox').classList.contains('hidden')) paint(cv, padStrokes); }
+function padClear(send){ padStrokes=[]; padDraw(); if(send) phSend('limpar'); }
+makePad($('pPad'), ()=>{ if(!phLast||phLast.t!=='estado'||phLast.phase==='chute'){ toast(phLast&&phLast.phase==='chute'?'O tempo acabou: agora é a hora do chute.':'O celular ainda não está ligado ao telão.','warn'); return false; } return true; },
+  (k,pts,first)=>{ let st=padStrokes.find(x=>x.k===k); if(!st){ st={k,pts:[]}; padStrokes.push(st); } st.pts.push(...(first?pts:pts.slice(1))); padDraw(); if(phCli&&phOn&&phLast) phCli.pub('/cmd',{a:'risco',card:phLast.card,k,p:pts}); });
+makePad($('tvBoard'), ()=>{ if(S.revealed) return false; if(S.phase==='chute'){ toast('O tempo acabou: agora é a hora do chute.','warn'); return false; } if(S.phase==='pre') start(); return true; },
+  (k,pts,first)=>addStroke(k, first?pts:pts.slice(1), false));
+$('pClear').onclick=()=>padClear(true);
+$('pMe').onclick=()=>{
+  phOk = phLast ? phLast.card+'|'+phLast.giver : ''; beep('tap');
+  if (phCli && phOn && phLast && phLast.t==='estado'){
+    if (phLast.mode==='desenho') toast('O tempo começa quando você fizer o primeiro risco.');
+    else if (!phLast.timer){ phCli.pub('/cmd',{a:'comecar', card:phLast.card, giver:phLast.giver}); toast('Valendo! O tempo começou no telão.','ok'); }
+  }
+  phUI(); padDraw();
+};
+$('pDone').onclick=()=>phSend('pronto');
+$('pOk').onclick=()=>phSend('ok');
+$('pErr').onclick=()=>phSend('erro');
+$('pTime').onclick=()=>phSend('tempo');
+$('pSwap').onclick=()=>phSend('trocar');
+$('pSkip').onclick=()=>phSend('pular');
+$('pUndo').onclick=()=>phSend('desfazer');
+$('pClueForm').onsubmit=e=>{ e.preventDefault(); const c=$('pClue').value.trim(); if(!c) return toast('Escreva a dica primeiro.','warn');
+  const w=$('pSecret').textContent; if (w && norm(c).split(' ').includes(norm(w))) { toast('A dica não pode ter a palavra secreta!','bad'); beep('bad'); return; }
+  if (phSend('dica',{txt:c})) $('pClue').value=''; };
+$('pGuessForm').onsubmit=e=>{ e.preventDefault(); const g=$('pGuess').value.trim(); if(!g) return toast('Escreva o chute primeiro.','warn'); if (phSend('chute',{txt:g})) $('pGuess').value=''; };
+
+/* ================= CELULAR ================= */
+function renderPhone(){
+  $('pCode').value=S.pCode||''; $('pCard').value=S.pCard||1;
+  const code=+S.pCode, ok=/^\d{4}$/.test(S.pCode||'');
+  $('pSecret').textContent = ok ? wordAt(code, S.pCard||1) : '';
+  $('pLabel').textContent = ok ? (phLast&&phLast.t==='estado'&&phLast.card===S.pCard&&phLast.mode ? `Carta ${S.pCard} · ${JNOME[phLast.mode]}` : `Carta ${S.pCard} é`) : 'Digite o código primeiro';
+  $('pWordCard').classList.remove('on'); $('pWordCard').setAttribute('aria-pressed','false');
+  phUI();
+}
+$('phoneBtn').onclick = () => { S.pRoom=''; show('phone'); renderPhone(); };
+$('phoneBack').onclick = () => { show('setup'); renderSetup(); };
+$('pCode').oninput = () => { S.pCode=$('pCode').value.replace(/\D/g,'').slice(0,4); renderPhone(); if(S.pCode.length===4) $('pCard').focus(); save(); };
+$('pCard').oninput = () => { const n=parseInt($('pCard').value,10); if(n>0){ S.pCard=n; renderPhone(); save(); } };
+$('pMinus').onclick = () => { S.pCard=Math.max(1,(S.pCard||1)-1); renderPhone(); beep('tap'); save(); };
+$('pPlus').onclick = () => { S.pCard=(S.pCard||1)+1; renderPhone(); beep('tap'); save(); };
+$('pWordCard').onclick = () => { if(!/^\d{4}$/.test(S.pCode||'')) return toast('Digite o código que aparece no telão.','warn'); const on=!$('pWordCard').classList.contains('on'); $('pWordCard').classList.toggle('on',on); $('pWordCard').setAttribute('aria-pressed',on); beep('tap'); };
+
+/* ================= REGRAS ================= */
+const openRules = () => { $('rules').classList.remove('hidden'); $('closeRules').focus(); };
+$('rulesBtn').onclick = openRules; $('rules2Btn').onclick = openRules;
+$('closeRules').onclick = () => { $('rules').classList.add('hidden'); try{speechSynthesis.cancel();}catch(e){} };
+$('speakBtn').onclick = () => { try{ const u=new SpeechSynthesisUtterance([...$('rules').querySelectorAll('li')].map(l=>l.textContent).join(' ')); u.lang='pt-BR'; speechSynthesis.cancel(); speechSynthesis.speak(u);}catch(e){ toast('Não consegui ler em voz alta aqui.','bad'); } };
+document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{ if(e.target===m) m.classList.add('hidden'); }));
+addEventListener('keydown',e=>{ if(e.key==='Escape') document.querySelectorAll('.modal').forEach(m=>m.classList.add('hidden')); });
+
+/* ================= TELAS E MEMÓRIA ================= */
+function show(s){ S.screen=s; ['setup','game','end','phone'].forEach(id=>$(id).classList.toggle('hidden',id!==s)); scrollTo({top:0}); save(); }
+function save(){
+  const snap = ()=>({...S, deck:undefined, _tvTap:0, _qrSeed:0, undo:null});
+  window.claude?.hot?.snapshot?.(snap);
+  if (S.seed && S.teams.length && S.screen!=='phone'){ store.set('qp.seed',S.seed); store.set('qp.next',Math.max(store.get('qp.next',0),S.wi+1)); }
+  if (S.screen!=='phone') store.set('qp.game', snap());
+}
+function boot(d){
+  logo($('logoBig')); logo($('logoMini')); logo($('logoPhone'));
+  if (!d || !d.screen) d = store.get('qp.game', null);
+  if (d && d.screen){ Object.assign(S, d, {players:d.players||S.players}); if(S.seed) S.deck=deckFor(S.seed); }
+  renderSetup();
+  let qc=''; try{ qc=new URLSearchParams(location.search).get('codigo')||''; }catch(e){}
+  let sala=''; try{ sala=(new URLSearchParams(location.search).get('sala')||'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,16); }catch(e){}
+  if (/^\d{4}$/.test(qc)){ S.pCode=qc; S.pRoom=sala; if(!d||d.pCode!==qc) S.pCard=1; show('phone'); renderPhone(); phLink(); return; }
+  if (S.screen==='game' && S.teams.length){ show('game'); renderGame(); }
+  else if (S.screen==='end' && S.teams.length){ endGame(); }
+  else if (S.screen==='phone'){ show('phone'); renderPhone(); phLink(); }
+  else show('setup');
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>
