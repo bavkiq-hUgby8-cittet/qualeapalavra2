@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<meta name="qp-versao" content="2026-12-18 19:28">
+<meta name="qp-versao" content="2026-12-19 19:30">
 <title>Qual é a Palavra?</title>
 <meta name="claude:search" content="Jogo de duplas de adivinhar palavras para jogar em grupo num aparelho só. Uma pessoa vê a palavra secreta e dá dicas, a parceira tenta acertar, com cronômetro, placar e pódio no fim. Visual de game show em 2.5D, com peças de letras em relevo, cartas que viram e botões grandes. Parecido com jogos de senha e de mímica falada.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -172,6 +172,24 @@ input::placeholder{color:#9b97b8;font-weight:700}
 #histList li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 10px;border:2px solid var(--ink);border-radius:12px;background:#fff;font-size:15px}
 #histList li i{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;border:2px solid var(--ink);font-style:normal;font-weight:900;font-size:13px}
 #histList li .peek{border:0;background:none;font-weight:900;color:var(--sky);cursor:pointer;min-height:36px;padding:0 4px;text-decoration:underline}
+.team2{position:relative;border:3px solid var(--ink);border-radius:16px;background:#fff;margin-bottom:12px;padding:8px 12px 10px;transition:transform .25s}
+.team2.now{background:#fff6cf;transform:translateX(6px);box-shadow:-6px 0 0 var(--pink)}
+.team2 .top{display:flex;align-items:center;gap:8px;font-weight:900}
+.team2 .tn{font:400 18px/1 "Lilita One"}
+.team2 .tag{font-size:12px;background:var(--pink);color:#fff;border-radius:999px;padding:2px 9px;border:2px solid var(--ink)}
+.team2 .pts{margin-left:auto;font:400 30px/1 "Lilita One"}
+.team2 .split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin-top:6px;border-top:2px dashed #cfc6ff}
+.team2 .side{display:flex;align-items:center;gap:8px;padding:8px 6px 2px}
+.team2 .side+.side{border-left:2px dashed #cfc6ff;padding-left:12px}
+.team2 .side .av{width:36px;height:36px;font-size:16px}
+.team2 .side small{display:block;font-size:11px;font-weight:900;letter-spacing:.03em;text-transform:uppercase;color:var(--muted)}
+.team2 .side.g small{color:var(--pink2)}.team2 .side.a small{color:var(--deep)}
+.team2 .side b{display:block;font-size:16px;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.team2 .bar{height:8px;border-radius:6px;background:#ece8ff;margin-top:8px;overflow:hidden;border:2px solid var(--ink)}
+.team2 .bar i{display:block;height:100%;background:var(--pink);transition:width .5s cubic-bezier(.3,1.4,.5,1)}
+#histList .hw{display:inline-block;background:var(--ink);color:#fff;border-radius:8px;padding:0 8px;font-weight:900;letter-spacing:.02em}
+#histList .hp{font:400 20px/1 "Lilita One";color:var(--mint2)}
+#histList .hs{color:var(--muted);font-size:.92em}
 .k-DICA i{background:var(--sun)}.k-ACERTO i{background:var(--mint)}.k-ERRO i{background:var(--red);color:#fff}.k-PULOU i,.k-TEMPO i{background:#ffb15e}.k-TROCOU i{background:#c9b6ff}.k-NINGUEM i{background:#ddd}
 .muted{color:var(--muted)}
 
@@ -250,7 +268,7 @@ details#typeBox[open]{display:grid;gap:12px}
   .timer{width:240px;height:240px}.timer .in{width:176px;height:176px}.timer b{font-size:80px}.timer small{font-size:16px}
   #score h2,#hist h2{font-size:34px}.team .nm{font-size:22px}.team .pts{font-size:48px}.team .duo .av{width:54px;height:54px;font-size:22px}.team .bar{height:14px}
   .pill{font-size:20px;padding:8px 18px}.judge .btn{min-height:72px;font-size:26px}
-  #histList li{font-size:18px}
+  #histList li{font-size:18px}.team2 .tn{font-size:26px}.team2 .pts{font-size:48px}.team2 .side .av{width:54px;height:54px;font-size:22px}.team2 .side b{font-size:22px}.team2 .side small{font-size:14px}.team2 .tag{font-size:15px}.team2 .bar{height:12px}
 }
 @media(max-width:600px){.pgrid{grid-template-columns:1fr}main{padding:12px 12px 32px}.card{padding:14px}.timer{width:130px;height:130px}.timer .in{width:92px;height:92px}.timer b{font-size:40px}.stage{gap:22px}.btn.big{font-size:20px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
@@ -413,7 +431,8 @@ details#typeBox[open]{display:grid;gap:12px}
       <li>Na configuração vocês escolhem os jeitos. Com mímica ou desenho ligados, cada carta vem com um jeito: <b>dica falada</b>, <b>mímica</b> ou <b>desenho</b>. No desenho, quem dá a dica desenha no celular e o telão mostra ao vivo.</li>
       <li>Na mímica e no desenho, ninguém chuta enquanto o tempo corre. Quando o tempo acaba (ou quem dá a dica aperta Terminei), quem adivinha diz <b>uma palavra só</b>: é o chute dele.</li>
       <li>Acertou de primeira: <b>2 pontos</b>. Se a primeira dupla errar ou o tempo acabar, a palavra passa para a próxima dupla, valendo <b>1 ponto</b>.</li>
-      <li>Se nenhuma dupla acertar, a palavra é revelada e vem outra.</li>
+      <li>Se nenhuma dupla acertar, a palavra dá <b>mais uma volta</b> por todas as duplas (vale 1 ponto). Só depois de duas voltas sem acerto ela é revelada e vem outra.</li>
+      <li>No telão, o tempo começa sozinho quando quem dá a dica toca em "Sou eu" no celular. No desenho, ele começa no primeiro risco.</li>
       <li>Nenhuma palavra se repete na noite: a revanche e um jogo novo continuam do ponto onde o baralho parou.</li>
       <li>A cada vez da dupla, os dois trocam de papel: quem deu dica passa a adivinhar.</li>
       <li>Acentos não contam no chute: "pao" vale como "Pão".</li>
@@ -672,13 +691,13 @@ const word = () => S.deck[S.wi % S.deck.length];
 const jeito = () => S.seed ? modeFor(S.seed, word()) : 'dica';
 const special = () => jeito()!=='dica';
 
-function newTurn(){ stop(); S.left=S.time; S.revealed=false; S.phase = special() ? 'pre' : ''; strokes=[]; renderGame(); save(); }
+function newTurn(){ stop(); S.left=S.time; S.revealed=false; S.started=false; S.phase = special() ? 'pre' : ''; strokes=[]; renderGame(); save(); }
 function timeUp(){
   if (special() && S.phase!=='chute'){ stop(); S.phase='chute'; beep('end'); toast(`Acabou o tempo! ${guesser().name}: diga UMA palavra.`,'warn'); renderGame(); save(); tvBroadcast(); }
   else miss('', 'tempo');
 }
 function snap(){ S.undo = JSON.stringify({scores:S.scores,roles:S.roles,wi:S.wi,starter:S.starter,team:S.team,firstTry:S.firstTry,tried:S.tried,hist:S.hist,wordNo:S.wordNo}); }
-function log(k, txt, who, pts){ S.hist.unshift({k, txt, who, pts:pts||0, w:word()}); }
+function log(k, txt, who, pts, gv){ S.hist.unshift({k, txt, who, pts:pts||0, w:word(), n:S.wi, gv:gv||''}); }
 
 function finishTurn(){ S.roles[S.team]=1-S.roles[S.team]; }          // quem deu dica passa a adivinhar na próxima vez da dupla
 function nextWord(){ S.wi++; S.wordNo++; S.firstTry=true; S.tried=0; S.starter=(S.starter+1)%S.teams.length; S.team=S.starter; }
@@ -686,7 +705,7 @@ function nextWord(){ S.wi++; S.wordNo++; S.firstTry=true; S.tried=0; S.starter=(
 function hit(guessText){
   snap(); stop();
   const pts = S.firstTry?2:1, t=S.team, g=guesser();
-  log('ACERTO', guessText||word(), g.name, pts);
+  log('ACERTO', guessText||word(), g.name, pts, giver().name);
   S.scores[t]+=pts; finishTurn();
   celebrate(t, pts); beep('ok'); fx(1600);
   toast(`${g.name} acertou "${word()}"! +${pts}`,'ok');
@@ -700,13 +719,14 @@ function miss(guessText, why){
   finishTurn(); S.firstTry=false; S.tried++;
   beep(why==='tempo'?'end':'bad');
   document.querySelector('.act').classList.remove('shake'); void document.body.offsetWidth; document.querySelector('.act').classList.add('shake');
-  if (S.tried>=S.teams.length){
-    log('NINGUEM','Ninguém acertou', '—');
+  if (S.tried>=S.teams.length*2){
+    log('NINGUEM','Ninguém acertou nas duas voltas', '—');
     toast(`Ninguém acertou. A palavra era "${word()}".`,'warn');
     nextWord();
   } else {
     S.team=(S.team+1)%S.teams.length;
-    toast(`${why==='tempo'?'Acabou o tempo':'Errou'}! Agora vale 1 ponto para ${duoName(S.teams[S.team])}.`,'bad');
+    const volta2 = S.tried===S.teams.length;
+    toast(`${why==='tempo'?'Acabou o tempo':'Errou'}! ${volta2?'Ninguém acertou ainda: a palavra dá mais uma volta. ':''}Agora vale 1 ponto para ${duoName(S.teams[S.team])}.`,'bad');
   }
   newTurn();
 }
@@ -731,7 +751,7 @@ function undo(){
 }
 
 /* ---------- tempo ---------- */
-function start(){ if (tick) return; tick=setInterval(()=>{ S.left--; drawTimer(); if(S.left<=5&&S.left>0) beep('tick'); if(S.left<=0){ stop(); timeUp(); } },1000); if(special() && S.phase==='pre'){ S.phase='vai'; renderGame(); } drawTimer(); }
+function start(){ if (tick) return; S.started=true; tick=setInterval(()=>{ S.left--; drawTimer(); if(S.left<=5&&S.left>0) beep('tick'); if(S.left<=0){ stop(); timeUp(); } },1000); if(special() && S.phase==='pre'){ S.phase='vai'; renderGame(); } drawTimer(); }
 function stop(){ clearInterval(tick); tick=null; drawTimer(); }
 function drawTimer(){
   $('timeLeft').textContent=Math.max(0,S.left);
@@ -765,7 +785,7 @@ function renderGame(){
   if (tv){ fb.innerHTML=`<svg class="ph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5" fill="#fff"/><path d="M10.5 18.5h3"/></svg>${esc(g.name)}, ${jm==='mimica'?'faça a mímica':jm==='desenho'?'desenhe no celular':'olhe o celular'}!`; if(S._nudge!==key){ S._nudge=key; const f=document.querySelector('#wordCard .front'); f.classList.remove('nudge'); void f.offsetWidth; f.classList.add('nudge'); } }
   else fb.textContent = jm==='dica' ? '?' : JNOME[jm]+'!';
   $('turn').innerHTML = `<div class="role">${av(g,'lg')}<small>Dá a dica</small><b>${esc(g.name)}</b></div>
-    <div class="who"><span class="muted" style="font-weight:900;font-size:13px">${S.firstTry?'Vale 2 pontos':'Vale 1 ponto'}</span><h2>Vez de ${esc(duoName(t))}</h2><div class="arrow">dica &rarr; chute</div></div>
+    <div class="who"><span class="muted" style="font-weight:900;font-size:13px">${S.firstTry?'Vale 2 pontos':'Vale 1 ponto'}${S.tried>=S.teams.length?' · 2ª volta da palavra':''}</span><h2>Vez de ${esc(duoName(t))}</h2><div class="arrow">dica &rarr; chute</div></div>
     <div class="role">${av(a,'lg')}<small>Adivinha</small><b>${esc(a.name)}</b></div>`;
   $('secret').textContent = word();
   $('frontHint').textContent = tv ? (jm==='mimica' ? `A palavra está no celular. Sem falar nada! Código ${S.seed}` : `A palavra da carta ${S.wi+1} está lá. Código ${S.seed}`) : (draw ? `Só ${g.name} pode ver: toque e depois desenhe aqui` : `Só ${g.name} pode ver: toque`);
@@ -781,18 +801,33 @@ function teamRow(t,i,now){
   const max=Math.max(S.goal||0,...S.scores,1), lead=S.scores[i]>0 && S.scores[i]===Math.max(...S.scores);
   return `<div class="team${now?' now':''}">${lead?I.crown:''}<span class="duo">${av(t[0])}${av(t[1])}</span><div><div class="nm">${esc(duoName(t))}</div><div class="bar"><i style="width:${S.scores[i]/max*100}%"></i></div></div><span class="pts">${S.scores[i]}</span></div>`;
 }
+function scoreRow(t,i,now){
+  const max=Math.max(S.goal||0,...S.scores,1), lead=S.scores[i]>0 && S.scores[i]===Math.max(...S.scores);
+  const g=t[S.roles[i]], a=t[1-S.roles[i]];
+  return `<div class="team2${now?' now':''}">${lead?I.crown:''}<div class="top"><span class="tn">Dupla ${i+1}</span>${now?'<span class="tag">Jogando agora</span>':''}<span class="pts">${S.scores[i]}</span></div>
+    <div class="split"><div class="side g">${av(g)}<div><small>Dá a dica</small><b>${esc(g.name)}</b></div></div><div class="side a">${av(a)}<div><small>Adivinha</small><b>${esc(a.name)}</b></div></div></div>
+    <div class="bar"><i style="width:${S.scores[i]/max*100}%"></i></div></div>`;
+}
 function renderScore(){
-  $('teams').innerHTML = S.teams.map((t,i)=>teamRow(t,i,i===S.team)).join('');
+  $('teams').innerHTML = S.teams.map((t,i)=>scoreRow(t,i,i===S.team)).join('');
   $('goalHint').textContent = S.goal ? `Quem chegar a ${S.goal} pontos vence.` : 'Sem limite: vocês decidem quando encerrar.';
 }
 const KL={DICA:'D',ACERTO:'+',ERRO:'X',TEMPO:'T',PULOU:'P',TROCOU:'R',NINGUEM:'–'};
 function renderHist(){
-  $('histList').innerHTML = S.hist.length ? S.hist.slice(0,40).map((h,i)=>{
-    const who=esc(h.who), body = h.k==='ACERTO' ? `${who} acertou <b>+${h.pts}</b>` : h.k==='DICA' ? `${who}: "${esc(h.txt)}"` : h.k==='ERRO' ? (h.txt?`${who} chutou "${esc(h.txt)}"`:`${who} errou`) : `${who}: ${esc(h.txt)}`;
-    return `<li class="k-${h.k}"><i>${KL[h.k]}</i><span>${body}</span>${h.k==='DICA'?'':`<button class="peek" data-i="${i}">ver palavra</button>`}</li>`;
+  $('histList').innerHTML = S.hist.length ? S.hist.slice(0,40).map(h=>{
+    // a palavra só aparece quando já saiu de jogo, para não entregar a resposta às outras duplas
+    const done = h.n===undefined || h.n!==S.wi || S.screen==='end', who=esc(h.who), W=`<b class="hw">${esc(h.w)}</b>`, era = done ? ` <span class="hs">· era</span> ${W}` : '';
+    const body = h.k==='ACERTO' ? `<b>${who}</b> acertou ${W}${h.gv?` <span class="hs">· dica de ${esc(h.gv)}</span>`:''}`
+      : h.k==='DICA' ? `${who}: "${esc(h.txt)}"`
+      : h.k==='ERRO' ? (h.txt?`${who} chutou "${esc(h.txt)}"`:`${who} errou`)+era
+      : h.k==='TEMPO' ? `${who}: o tempo acabou${era}`
+      : h.k==='NINGUEM' ? `Ninguém acertou. Era ${W}`
+      : h.k==='PULOU' ? `${who} pulou. Era ${W}`
+      : h.k==='TROCOU' ? `${who} trocou a carta. Era ${W}`
+      : `${who}: ${esc(h.txt)}`;
+    return `<li class="k-${h.k}"><i>${KL[h.k]}</i><span>${body}</span>${h.k==='ACERTO'?`<span class="hp">+${h.pts}</span>`:'<span></span>'}</li>`;
   }).join('') : '<li class="muted" style="border-style:dashed">As dicas, chutes e pontos aparecem aqui.</li>';
 }
-$('histList').onclick = e => { const b=e.target.closest('.peek'); if(b) toast(`A palavra era "${S.hist[+b.dataset.i].w}".`); };
 
 function celebrate(t, pts){
   const b=$('burst'); b.innerHTML=`<div class="b"><div class="duo">${av(S.teams[t][0])}${av(S.teams[t][1])}</div><strong>+${pts}</strong></div>`;
@@ -944,6 +979,7 @@ function tvAction(d){
   if (d.a==='risco'){ if(Array.isArray(d.p)) addStroke(d.k, d.p, true); return; }
   if (d.a==='limpar'){ strokes=[]; drawBoard(); return; }
   if (d.a==='pronto'){ timeUp(); return; }
+  if (d.a==='comecar'){ if (!tick && !S.started && S.phase!=='chute' && S.left===S.time && jeito()!=='desenho' && (!d.giver || d.giver===giver().name)){ start(); beep('tap'); } return tvBroadcast(); }
   if ((d.a==='ok'||d.a==='erro'||d.a==='chute') && !canJudge()) return tvBroadcast();
   if (d.a==='ok') hit(''); else if (d.a==='erro') miss('','erro'); else if (d.a==='pular') skip(); else if (d.a==='trocar') swap();
   else if (d.a==='tempo'){ tick?stop():start(); beep('tap'); }
@@ -1038,7 +1074,14 @@ makePad($('pPad'), ()=>{ if(!phLast||phLast.t!=='estado'||phLast.phase==='chute'
 makePad($('tvBoard'), ()=>{ if(S.revealed) return false; if(S.phase==='chute'){ toast('O tempo acabou: agora é a hora do chute.','warn'); return false; } if(S.phase==='pre') start(); return true; },
   (k,pts,first)=>addStroke(k, first?pts:pts.slice(1), false));
 $('pClear').onclick=()=>padClear(true);
-$('pMe').onclick=()=>{ phOk = phLast ? phLast.card+'|'+phLast.giver : ''; beep('tap'); phUI(); padDraw(); };
+$('pMe').onclick=()=>{
+  phOk = phLast ? phLast.card+'|'+phLast.giver : ''; beep('tap');
+  if (phCli && phOn && phLast && phLast.t==='estado'){
+    if (phLast.mode==='desenho') toast('O tempo começa quando você fizer o primeiro risco.');
+    else if (!phLast.timer){ phCli.pub('/cmd',{a:'comecar', card:phLast.card, giver:phLast.giver}); toast('Valendo! O tempo começou no telão.','ok'); }
+  }
+  phUI(); padDraw();
+};
 $('pDone').onclick=()=>phSend('pronto');
 $('pOk').onclick=()=>phSend('ok');
 $('pErr').onclick=()=>phSend('erro');
